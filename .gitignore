@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+build/
+dist/
+_backup_*/
+start_clawd.bat
