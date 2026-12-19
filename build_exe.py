@@ -42,7 +42,7 @@ def main():
                 "matplotlib", "scipy", "pandas", "jax", "jaxlib", "torch", "tensorflow", "IPython", "pytest",
                 "requests", "urllib3", "PIL.ImageQt", "PyQt5", "PyQt6", "PySide2", "PySide6"]
     hidden = ["toys", "angry", "arena", "tts", "gestures", "hotkeys", "linkedit", "cc_hook", "sounds", "voice", "tray",
-              "PIL.ImageGrab", "PIL.ImageTk", "PIL.ImageChops", "PIL.ImageEnhance", "PIL.ImageDraw",
+              "updater", "PIL.ImageGrab", "PIL.ImageTk", "PIL.ImageChops", "PIL.ImageEnhance", "PIL.ImageDraw",
               "PIL.ImageFont"]
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
            "--name", "Clawd", "--icon", ico, "--add-data", f"{ico}{os.pathsep}.",

@@ -8,6 +8,8 @@ Clawd walks around your screen, sits on top of your windows, plays fetch and rea
 
 > Windows may say **"Windows protected your PC"**. It shows that for any new app that isn't from a big company. Click **More info**, then **Run anyway**.
 
+**Updates are automatic** (from v1.1.0 on). Every few hours Clawd checks this repo's latest release. When there's a new one he downloads it, checks its SHA-256, and switches over the next time you're away from the keyboard. You can also use tray icon > **Check for updates**. Keep `Clawd.exe` in a folder you can write to (Desktop, Downloads...), not in Program Files.
+
 ## What he does
 
 **Tray icon** (by the clock): right-click it for settings (size, sounds, speech bubbles, start with Windows), hide/show Clawd, bring him to your cursor, and quit. On Windows 11 it may sit behind the **^** arrow.
@@ -42,5 +44,7 @@ pythonw clawd.py
 Optional extras for the source version: `pip install vosk sounddevice` plus a Vosk model in `%APPDATA%\Clawd\models` (better offline voice), and `pip install mediapipe opencv-python` (webcam hand control: pinch to grab him).
 
 Build the exe yourself: `pip install pyinstaller pillow` then `python build_exe.py` (output: `dist\Clawd.exe`).
+
+Release a new version (for the repo owner): bump `VERSION` in `clawd.py`, then run `python publish_release.py "what changed"`. It builds the exe, pushes, creates the GitHub release `v<VERSION>` and uploads `Clawd.exe`. Everyone's copy picks it up within a few hours.
 
 Settings and logs live in `%APPDATA%\Clawd`.

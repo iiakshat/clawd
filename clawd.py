@@ -36,6 +36,7 @@ try:
 except Exception:   # sounds are optional
     sounds = None
 
+VERSION = "1.1.0"                              # bump for every release (publish_release.py tags it v<VERSION>)
 FROZEN = bool(getattr(sys, "frozen", False))   # running as the built Clawd.exe
 
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "Clawd")
@@ -3841,6 +3842,11 @@ class World:
         self.tray = None
         self.tray_state = {}
         self.cfg = load_settings()
+        prev_version, existing = self.cfg.get("version"), bool(self.cfg)
+        self.just_updated = existing and prev_version != VERSION
+        if prev_version != VERSION:
+            self.cfg["version"] = VERSION
+            save_settings(self.cfg)
         self.load_links()
         s = self.cfg.get("scale", 5)
         self.size_var = tk.IntVar(value=s if s in (4, 5, 7) else 5)
@@ -3897,6 +3903,26 @@ class World:
         if not self.cfg.get("tray_hint"):
             root.after(7000, self.tray_hint)
         self.tray_next = 0.0
+        # self-update from GitHub Releases (updater.py). From source it only tells, and only when asked.
+        self.updater = None
+        try:
+            import updater
+            self.updater = updater.Updater(VERSION, sys.executable if FROZEN else None, log)
+            self.updater.cleanup()
+            root.after(15000, self.updater.cleanup)          # the old copy may take a moment to exit
+        except Exception:
+            log("updater: " + traceback.format_exc())
+        fast = bool(os.environ.get("CLAWD_UPDATE_FAST"))
+        self.update_next = time.perf_counter() + (3 if fast else 60) if FROZEN else float("inf")
+        self.update_every = 20 if fast else 6 * 3600
+        self.update_idle = 3 if fast else 120             # seconds without input before a silent restart
+        self.update_manual = False
+        self.update_stuck = False                         # restart failed: don't keep trying on idle
+        if self.cfg.pop("resume_hidden", False):          # he was hidden when he restarted to update
+            save_settings(self.cfg)
+            root.after(50, lambda: self.set_hidden(True))
+        if self.just_updated:
+            root.after(2500, self.say_updated)
         self.last = time.perf_counter()
         root.after(30, self.loop)
 
@@ -3958,7 +3984,18 @@ class World:
             "links": [l["name"] for l in self.links], "toys": any(t.alive for t in self.toys),
             "kinds": [p.kind for p in self.pets if not p.dead],
             "friends": [(p.kind, p.name) for p in self.pets if not p.main and not p.dead],
-            "hidden": self.hidden, "game": bool(self.game), "focus": bool(self.focus_end)}
+            "hidden": self.hidden, "game": bool(self.game), "focus": bool(self.focus_end),
+            "update": self.update_state()}
+
+    def update_state(self):
+        u = getattr(self, "updater", None)
+        if not u:
+            return None
+        if u.ready:
+            return ("ready", u.ready)
+        if u.available:
+            return ("available", u.available[0])
+        return ("busy",) if u.busy else ("idle",)
 
     def tray_menu(self):
         s = dict(self.tray_state)
@@ -3997,12 +4034,21 @@ class World:
                     ("Hand control (webcam)", "hands", tick(1, s.get("hands"))),
                     ("Start with Windows", "startup", tick(1, s.get("startup"))),
                     "-", ("Open settings folder", "folder")]
-        return [("Clawd", "", {"disabled": True}), "-",
+        up = s.get("update")
+        update = []
+        if up and up[0] == "ready":
+            update = [(f"Restart to update to {esc(up[1])}", "update_restart")]
+        elif up and up[0] == "available":
+            update = [(f"Download update {esc(up[1])}...", "update_page")]
+        elif up:
+            update = [("Checking for updates..." if up[0] == "busy" else "Check for updates", "update_check",
+                       {"disabled": up[0] == "busy"})]
+        return [(f"Clawd v{VERSION}", "", {"disabled": True}), "-",
                 ("Show Clawd" if s.get("hidden") else "Hide Clawd", "toggle_hide"),
                 ("Bring Clawd here", "summon"), "-",
                 ("Toys && treats", toy_items), ("Games", games), ("Open", links),
                 ("Friends", friends or [("(everyone's here)", "", {"disabled": True})]), "-",
-                ("Settings", settings), "-", ("Quit Clawd", "quit")]
+                ("Settings", settings)] + (["-"] + update if update else []) + ["-", ("Quit Clawd", "quit")]
 
     def tray_command(self, key):
         main = self.pet("clawd")
@@ -4020,6 +4066,14 @@ class World:
             main.touch()
             self.raise_pets()
             return main.force("wave", 2.2, text=random.choice(["hi!", "you rang?", "I'm right here!"]))
+        if key == "update_restart":
+            return self.restart_for_update()
+        if key == "update_page":
+            import updater
+            webbrowser.open(self.updater.available[1] if self.updater and self.updater.available else updater.PAGE)
+            return
+        if key == "update_check":
+            return self.check_updates()
         quiet = key in ("edit_links", "folder", "talk", "prank", "hotkeys", "startup", "tts") or \
             key.startswith(("size:", "sound:", "home:"))
         if self.hidden and not quiet:       # playing needs him on screen
@@ -4106,6 +4160,91 @@ class World:
         main = self.pet("clawd")
         if main and not self.hidden:
             main.say("psst! my settings are in the tray icon, by the clock", 4)
+
+    # -- updates (updater.py): check GitHub every few hours, install in the background, switch over when idle
+    def tell(self, text, title="Clawd", secs=4):
+        """Speech bubble if he's out, otherwise a tray balloon."""
+        main = self.pet("clawd")
+        if main and not self.hidden:
+            main.touch()
+            main.say(text, secs)
+        elif self.tray and self.tray.ok:
+            self.tray.notify(title, text)
+
+    def say_updated(self):
+        self.tell(random.choice(["new version, who dis? ", "I got an upgrade! ", "fresh update installed! "]) +
+                  f"(v{VERSION})", "Clawd updated", 4)
+
+    def check_updates(self):
+        """Tray > Check for updates."""
+        if not self.updater:
+            return self.tell("updates aren't available here, sorry!")
+        self.update_manual = True
+        self.updater.check(manual=True)
+        if self.updater.busy:
+            self.tell("checking for updates...", secs=2.5)
+
+    def tick_update(self, now):
+        u = self.updater
+        if now >= self.update_next:
+            self.update_next = now + self.update_every
+            u.check()
+        ev = u.poll()
+        if ev:
+            self.on_update(ev)
+        if u.ready and self.update_idle_ok():
+            self.restart_for_update()
+
+    def on_update(self, ev):
+        manual, self.update_manual = self.update_manual, False
+        kind = ev[0]
+        if kind == "ready":
+            if manual:                      # they asked: switch right away
+                self.tell(f"got {ev[1]}! restarting in a sec...", secs=2.5)
+                self.root.after(2500, self.restart_for_update)
+            else:
+                self.tell(f"Clawd {ev[1]} is downloaded. I'll switch over next time you're away from the "
+                          "keyboard, or pick 'Restart to update' in my tray menu.", "Update ready", 5)
+        elif kind == "available":
+            if manual or self.cfg.get("update_told") != ev[1]:
+                self.cfg["update_told"] = ev[1]
+                save_settings(self.cfg)
+                self.tell(f"Clawd {ev[1]} is out! Get it from my tray menu: 'Download update'.",
+                          "Update available", 5)
+        elif kind == "latest":
+            self.tell(f"I'm up to date! (v{VERSION})", secs=3)
+        elif kind == "error":
+            self.tell(f"couldn't check for updates ({ev[1]})", secs=4)
+        self.snapshot()
+
+    def update_idle_ok(self):
+        """A silent restart is fine only when nobody is using him (or the PC)."""
+        if self.update_stuck or self.game or self.focus_end or self.scene or any(t.alive for t in self.toys):
+            return False
+        dlg = getattr(self, "_links_dlg", None)
+        try:
+            if dlg and dlg.top.winfo_exists():
+                return False
+        except tk.TclError:
+            pass
+        if any(p.press or p.hand_held for p in self.pets):
+            return False
+        return sensors.idle_seconds() >= self.update_idle
+
+    def restart_for_update(self):
+        if self.closing or not self.updater or not self.updater.ready:
+            return
+        if self.hidden:                     # come back the way he was
+            self.cfg["resume_hidden"] = True
+            save_settings(self.cfg)
+        if self.updater.restart():
+            log(f"update: restarting into {self.updater.ready}")
+            self.quit()
+        else:
+            self.cfg.pop("resume_hidden", None)
+            save_settings(self.cfg)
+            self.update_stuck = True        # the new exe is in place anyway: it runs at the next launch
+            self.tell("couldn't restart myself. Quit and open me again to finish updating.", secs=5)
 
     def hwnds(self):
         extra = [self.hand_cursor.hwnd] if self.hand_cursor else []
@@ -4633,6 +4772,8 @@ class World:
                 if now >= self.tray_next:
                     self.tray_next = now + 0.3
                     self.snapshot()
+            if self.updater:
+                self.tick_update(now)
         except Exception:
             log("world: " + traceback.format_exc())
             if DEBUG:
@@ -4670,9 +4811,17 @@ def main():
         import cc_hook
         return cc_hook.main()
     sensors.enable_dpi_awareness()
-    mutex = _CreateMutex(None, False, "Local\\ClawdDesktopPet")
-    if not mutex or ctypes.get_last_error() == 183:   # ERROR_ALREADY_EXISTS: Clawd is already out
-        return
+    # one Clawd at a time. Just after an update the old copy is still closing: wait for it (up to 20 s)
+    deadline = time.time() + (20 if "--after-update" in sys.argv else 0)
+    while True:
+        mutex = _CreateMutex(None, False, "Local\\ClawdDesktopPet")
+        if mutex and ctypes.get_last_error() != 183:   # 183 = ERROR_ALREADY_EXISTS: Clawd is already out
+            break
+        if mutex:
+            _k32.CloseHandle(mutex)
+        if time.time() >= deadline:
+            return
+        time.sleep(0.4)
     world = World()
     world.root.mainloop()
 

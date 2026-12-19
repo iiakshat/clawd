@@ -34,6 +34,12 @@ YOUR OWN SITES
   Ctrl+Alt+1, Ctrl+Alt+2, ... open links 1, 2, ... from anywhere.
   Then double-click Clawd and say "open <name>".
 
+UPDATES
+  Clawd updates himself. Every few hours he checks for a new version and downloads it quietly.
+  He switches over the next time you're away from the keyboard (or pick tray icon > Restart to update).
+  Check right now: tray icon > Check for updates.
+  Keep Clawd.exe somewhere you can write to (Desktop, Documents, Downloads). Not in Program Files.
+
 QUIT
   Tray icon > Quit Clawd  (or right-click Clawd > Say goodbye).
   To start him with Windows: tray icon > Settings > Start with Windows.
