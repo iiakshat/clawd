@@ -16,6 +16,7 @@ import json
 import math
 import os
 import random
+import subprocess
 import sys
 import threading
 import time
@@ -36,7 +37,7 @@ try:
 except Exception:   # sounds are optional
     sounds = None
 
-VERSION = "1.1.0"                              # bump for every release (publish_release.py tags it v<VERSION>)
+from version import VERSION                     # bump it in version.py for every release
 FROZEN = bool(getattr(sys, "frozen", False))   # running as the built Clawd.exe
 
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "Clawd")
@@ -46,13 +47,10 @@ DEBUG = bool(os.environ.get("CLAWD_DEBUG"))
 
 # ---------------------------------------------------------------- look & feel
 
-COLS, ROWS = 48, 34        # window size in sprite cells
-FOOT = ROWS - 3            # row of the line Clawd stands on (rows below are for dangling legs)
-CX = COLS // 2             # body spans CX-6 .. CX+5
-
-KEY = "#ff00fe"            # transparent colour key - never use it in art
-ORANGE, ANGRY_ORANGE = "#d97757", "#e4513a"
-DARK, SHADE, BLUSH = "#1e1915", "#b45d3e", "#f5a28c"
+import outfit
+import popmenu
+import sprite
+from sprite import ANGRY_ORANGE, COLS, CX, FOOT, KEY, ORANGE, PALETTES, ROWS, STAND_LEGS, build_sprite, pose
 PAPER, INK = "#fffaf3", "#2b2420"
 NOTE_COLORS = ("#6c8ef0", "#e06ca0", "#4fb487", "#e9a83c")
 
@@ -62,7 +60,6 @@ CHUTE_MIN = 260            # px of drop below him before a let-go opens a parach
 CHUTE_OPEN = 0.25          # s of free fall before it opens
 CHUTE_FALL = 105.0         # px/s: drifting down under it
 CHUTE_SWAY = 45.0          # px/s side to side
-STAND_LEGS = ("stand", "walkA", "walkB", "stompL", "stompR")
 CODE_APPS = {"code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "vscodium.exe"}
 CALM = {"idle", "walk", "sit", "think", "say", "stretch", "look_time", "chase", "wave", "butterfly", "land"}
 # acts that keep going when a hop lands (anything else is reset to idle on landing)
@@ -165,17 +162,6 @@ ENTER_SFX = {"hop": "bwip", "wake": "squeak", "angry": "grumble", "rage": "rage"
              "sneeze": "achoo", "trip": "thud", "eat": "nom", "worried": "err", "bye": "bye", "jumpdown": "whee",
              "butterfly": "chirp", "smug": "chirp", "wave": "boop", "think": "think", "stretch": "yawn",
              "land": "pop"}
-# characters: Clawd (you), Clawdia (another Claude, his date), Codex (the rival)
-PALETTES = {
-    "clawd": {"name": "Clawd", "body": ORANGE, "angry": ANGRY_ORANGE, "rage": "#c9351f", "eye": DARK,
-              "shade": SHADE, "blush": BLUSH, "hello": ["wheee!", "here I come!"]},
-    "clawdia": {"name": "Clawdia", "body": "#e8896c", "angry": "#e4513a", "rage": "#c9351f", "eye": DARK,
-                "shade": "#c26a50", "blush": "#ff9eb5", "hello": ["hi cutie!", "did someone say Claude?"]},
-    # Codex: a white puffy cloud with a >_ prompt for a face, dark outline
-    "codex": {"name": "Codex", "body": "#f3f4f7", "angry": "#ffd0cc", "rage": "#ff9d94", "eye": "#1d1f24",
-              "shade": "#c9ccd4", "blush": "#ff8fa3", "outline": "#1d1f24",
-              "hello": ["> booting codex...", "did someone say code?"]},
-}
 SOLO_LINES = {
     "clawdia": ["hi cutie!", "where's my Clawd?", "*twirls*", "I wrote you a poem. it's in markdown.", "✿"],
     "codex": ["> npm install everything", "rm -rf doubts/", "compiling sarcasm...", "I don't sleep. I idle.",
@@ -304,181 +290,6 @@ def greeting():
     return "up late, huh?"
 
 
-# ---------------------------------------------------------------- sprite
-
-def pose(**kw):
-    """A frame description. la/ra arms: int height (0 down .. 5 overhead, -2 resting), 'out', 'cross', None."""
-    p = {"legs": "stand", "la": 0, "ra": 0, "eyes": "open", "look": None, "mouth": None,
-         "blush": False, "color": ORANGE, "bob": 0, "squash": 0, "shake": 0,
-         "laptop": None, "typing": 0,   # laptop: None or rows still below its final spot
-         "kind": "clawd", "dissolve": 0.0}   # dissolve: 0..1 share of pixels already gone
-    p.update(kw)
-    return p
-
-
-def build_sprite(p):
-    """-> (body rect (L, top, R, bottom), [(col, row, colour)] overlay cells)."""
-    sq = p["squash"]
-    bw, bh = 12 + 2 * sq, 8 - sq
-    legs = p["legs"]
-    if legs in ("dangle0", "dangle1", "tuck"):
-        bottom = FOOT - 1
-    elif legs == "cross":
-        bottom = FOOT - 2
-    else:
-        bottom = FOOT - 3
-    bottom += p["bob"]
-    if legs in STAND_LEGS:
-        bottom = min(bottom, FOOT - 2)
-    top = bottom - bh + 1
-    L = CX - bw // 2
-    R = L + bw - 1
-    color = p["color"]
-    pal = PALETTES[p["kind"]]
-    dark, shade, blush = pal["eye"], pal["shade"], pal["blush"]
-    out = []
-
-    def put(c, r, col=color):
-        out.append((c, r, col))
-
-    # legs
-    lc = (L + 1, L + 3, R - 3, R - 1)
-    if legs in STAND_LEGS:
-        lifted = {"walkA": (0, 2), "walkB": (1, 3), "stompL": (0, 1), "stompR": (2, 3)}.get(legs, ())
-        for i, c in enumerate(lc):
-            for r in range(bottom + 1, FOOT - (1 if i in lifted else 0)):
-                put(c, r)
-    elif legs.startswith("air") or legs.startswith("dangle"):
-        alt = legs.endswith("1")
-        for i, c in enumerate(lc):
-            long_leg = (i in (0, 3)) != alt
-            for r in range(bottom + 1, bottom + (3 if long_leg else 2)):
-                put(c, r)
-    elif legs == "cross":
-        for c in range(L, R + 1):
-            put(c, bottom + 1, shade)
-
-    # arms
-    for side, spec in ((-1, p["la"]), (1, p["ra"])):
-        if spec is None:
-            continue
-        if spec == "cross":
-            if side < 0:
-                for c in range(L + 2, R - 1):
-                    put(c, bottom - 2, shade)
-                    put(c, bottom - 1, shade)
-            continue
-        if spec == "out":
-            for c in ((L - 3, L - 2, L - 1) if side < 0 else (R + 1, R + 2, R + 3)):
-                put(c, bottom - 4)
-            continue
-        r0 = bottom - 3 - int(spec)
-        for c in ((L - 2, L - 1) if side < 0 else (R + 1, R + 2)):
-            put(c, r0)
-            put(c, r0 + 1)
-
-    # eyes
-    dx, dy = p["look"] or (0, 0)
-    kind = p["eyes"]
-    for side, ec in ((-1, L + 2), (1, R - 2)):
-        c, r = ec + dx, top + 2 + dy
-        if p["kind"] == "codex" and kind == "open":   # Codex's resting face is a prompt: >_ (cursor blinks)
-            if side < 0:
-                for a, b in ((-1, -1), (0, 0), (-1, 1)):
-                    put(c + a, r + b, dark)
-            elif int(time.perf_counter() * 2.5) % 2:
-                for a in (-1, 0, 1):
-                    put(c + a, r + 1, dark)
-            continue
-        if p["kind"] == "clawdia" and kind in ("open", "wide", "happy"):   # lashes
-            put(c + side, r - 1, dark)
-        if kind == "closed":
-            put(c, r + 1, dark)
-            put(c + side, r + 1, dark)
-        elif kind == "happy":
-            put(c - 1, r + 1, dark)
-            put(c, r, dark)
-            put(c + 1, r + 1, dark)
-        elif kind == "wide":
-            for rr in (r - 1, r, r + 1):
-                put(c, rr, dark)
-        elif kind == "dizzy":
-            for a, b in ((-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)):
-                put(c + a, r + b, dark)
-        else:
-            put(c, r, dark)
-            put(c, r + 1, dark)
-            if kind == "angry":      # brows slope down toward the middle
-                put(c + side, r - 2, dark)
-                put(c, r - 1, dark)
-            elif kind == "worried":  # brows slope up toward the middle
-                put(c - side, r - 2, dark)
-                put(c, r - 1, dark)
-
-    # mouth & cheeks
-    m, mr = p["mouth"], bottom - 2
-    if m == "o":
-        for c in (CX - 1, CX):
-            put(c, mr - 1, dark)
-            put(c, mr, dark)
-    elif m == "open":
-        for c in (CX - 1, CX):
-            for r in (mr - 1, mr, mr + 1):
-                put(c, r, dark)
-    elif m == "smile":
-        for c, r in ((CX - 2, mr - 1), (CX - 1, mr), (CX, mr), (CX + 1, mr - 1)):
-            put(c, r, dark)
-    elif m == "flat":
-        for c in range(CX - 2, CX + 2):
-            put(c, mr, dark)
-    if p["blush"]:
-        put(L + 1, bottom - 3, blush)
-        put(R - 1, bottom - 3, blush)
-
-    # pocket laptop: we see the lid's back, hands hammering the keyboard
-    o = p["laptop"]
-    if o is not None:
-        for r in range(bottom - 3 + o, bottom + o):
-            for c in range(CX - 4, CX + 4):
-                put(c, r, "#9aa1ab")
-        put(CX - 1, bottom - 2 + o, ORANGE)
-        put(CX, bottom - 2 + o, ORANGE)
-        for c in range(CX - 5, CX + 5):
-            put(c, bottom + o, "#3d4148")
-        t = p["typing"]
-        put(CX - 6, bottom - 1 + o - t, shade)
-        put(CX + 5, bottom - 2 + o + t, shade)
-
-    # character extras
-    if p["kind"] == "clawdia":       # a pink bow on her head
-        for row, pattern in enumerate(("##.##", "#####", "##.##")):
-            for i, ch in enumerate(pattern):
-                if ch == "#":
-                    put(R - 5 + i, top - 3 + row, "#ff6fa5" if i != 2 else "#d94d86")
-        put(R - 3, top - 2, "#d94d86")
-    elif p["kind"] == "codex":       # cloud puffs on top, rounded corners (outline drawn over them), dark outline
-        for c in range(L + 1, L + 5):
-            put(c, top - 1)
-        for c in range(L + 5, R - 1):
-            put(c, top - 1)
-            if L + 6 <= c <= R - 3:
-                put(c, top - 2)
-        for c, r in ((L, top), (R, top), (L, bottom), (R, bottom)):
-            put(c, r, KEY)            # the colour key is transparent: knocks the corners off
-        filled = {(c, r) for r in range(top, bottom + 1) for c in range(L, R + 1)}
-        filled |= {(c, r) for c, r, col in out}
-        filled -= {(c, r) for c, r, col in out if col == KEY}
-        ring = set()
-        for c, r in filled:
-            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                n = (c + dc, r + dr)
-                if n not in filled:
-                    ring.add(n)
-        edge = pal["outline"]
-        out = [(c, r, edge) for c, r in ring] + [cell for cell in out if cell[2] != KEY]
-    return (L, top, R, bottom), out
-
-
 # ---------------------------------------------------------------- the pet
 
 class Clawd:
@@ -486,7 +297,8 @@ class Clawd:
 
     def __init__(self, world, kind="clawd"):
         self.world, self.kind = world, kind
-        self.pal = PALETTES[kind]
+        self.outfit = outfit.clean(world.cfg.get("outfits", {}).get(kind))   # wardrobe (outfit.py)
+        self.pal = sprite.palette(kind, self.outfit)
         self.name = self.pal["name"]
         self.main = kind == "clawd" and not any(p.main for p in world.pets)
         self.dead = False
@@ -2320,26 +2132,28 @@ class Clawd:
 
     def show_menu(self, _e):
         self.touch()
-        m = tk.Menu(self.root, tearoff=0)
-        m.add_command(label="Clawd", state="disabled")
-        m.add_separator()
+        m = popmenu.Menu(self.root, title=self.name, accent=self.pal["body"])
         if self.act == "sleep":
-            m.add_command(label="Wake up", command=lambda: self.force("wake", 1.6))
+            m.add_command(label="Wake up", command=lambda: self.force("wake", 1.6), icon="☀")
         else:
-            m.add_command(label="Take a nap", command=lambda: self.force("sleep", random.uniform(40, 80)))
-        m.add_command(label="Meditate", command=lambda: self.force("meditate", 25, manual=True))
-        m.add_command(label="Dance", command=lambda: self.force("dance", 8, manual=True))
-        m.add_command(label="Think", command=lambda: self.force("think", 5.5))
-        m.add_command(label="Chase a butterfly", command=lambda: self.force("butterfly", 12))
-        m.add_command(label="Listen for a command  (double-click)", command=self.start_listening)
-        toy_menu = tk.Menu(m, tearoff=0)
+            m.add_command(label="Take a nap", command=lambda: self.force("sleep", random.uniform(40, 80)), icon="☾")
+        m.add_command(label="Meditate", command=lambda: self.force("meditate", 25, manual=True), icon="◎")
+        m.add_command(label="Dance", command=lambda: self.force("dance", 8, manual=True), icon="♪")
+        m.add_command(label="Think", command=lambda: self.force("think", 5.5), icon="✻")
+        m.add_command(label="Chase a butterfly", command=lambda: self.force("butterfly", 12), icon="❀")
+        m.add_command(label="Listen for a command", command=self.start_listening, icon="◉",
+                      accelerator="double-click")
+        m.add_separator()
+        m.add_command(label="Dress me up...", command=lambda: self.world.open_wardrobe(self.kind), icon="✂",
+                      accelerator="wardrobe")
+        toy_menu = popmenu.Menu(m)
         for kind, (role, _grid, label) in toys.KINDS.items():
             toy_menu.add_command(label=label, command=lambda k=kind: self.start_toy_game(k))
         if any(t.alive for t in self.world.toys):
             toy_menu.add_separator()
             toy_menu.add_command(label="Put toys away  (or right-click a toy)", command=self.world.put_toys_away)
-        m.add_cascade(label="Toys & treats", menu=toy_menu)
-        games = tk.Menu(m, tearoff=0)
+        m.add_cascade(label="Toys & treats", menu=toy_menu, icon="⚽")
+        games = popmenu.Menu(m)
         games.add_command(label="Play fetch", command=lambda: self.start_toy_game("ball"))
         games.add_command(label="Hide and seek", command=self.start_hide)
         games.add_command(label="Basketball  (throw Clawd in the hoop)", command=self.world.start_basketball)
@@ -2350,19 +2164,20 @@ class Clawd:
             games.add_command(label="Stop focus", command=self.stop_focus)
         else:
             games.add_command(label="Focus with me  (25 min)", command=self.start_focus)
-        m.add_cascade(label="Games", menu=games)
-        links = tk.Menu(m, tearoff=0)
+        games.add_separator()
+        games.add_command(label="Play with friends...", command=self.world.open_games, accelerator="LAN party")
+        m.add_cascade(label="Games", menu=games, icon="♟")
+        links = popmenu.Menu(m)
         w = self.world
         for i, link in enumerate(w.links):
             tags = (["triple-click"] if i == w.tap_link else []) + ([f"Ctrl+Alt+{i + 1}"] if w.hotkeys_on else [])
-            links.add_command(label=link["name"], accelerator="   " + " · ".join(tags),
+            links.add_command(label=link["name"], accelerator=" · ".join(tags),
                               command=lambda i=i: self.open_link(i))
         if w.links:
             links.add_separator()
         links.add_command(label="Edit links...", command=w.edit_links)
-        m.add_cascade(label="Open", menu=links)
-        m.add_separator()
-        friends = tk.Menu(m, tearoff=0)
+        m.add_cascade(label="Open", menu=links, icon="➜")
+        friends = popmenu.Menu(m)
         kinds = [p.kind for p in self.world.pets]
         for kind, label in (("clawdia", "Invite Clawdia (another Claude, his crush)"),
                             ("codex", "Invite Codex (the rival)")):
@@ -2375,27 +2190,26 @@ class Clawd:
         for p in self.world.pets:
             if not p.main:
                 friends.add_command(label=f"Send {p.name} home", command=p.send_home)
-        m.add_cascade(label="Friends", menu=friends)
+        m.add_cascade(label="Friends", menu=friends, icon="♥")
         m.add_separator()
-        if w.tray and w.tray.ok:
-            m.add_command(label="Settings: in my tray icon, by the clock", state="disabled")
-        else:                              # no tray icon: keep the settings here
-            self.add_settings(m)
-        m.add_command(label="Hide Clawd  (bring him back from the tray)" if w.tray and w.tray.ok else "Hide Clawd",
-                      command=lambda: w.set_hidden(True))
+        settings = popmenu.Menu(m)
+        self.add_settings(settings)
+        m.add_cascade(label="Settings", menu=settings, icon="⚙")
+        m.add_command(label="Hide Clawd", command=lambda: w.set_hidden(True), icon="◐",
+                      accelerator="tray brings him back" if w.tray and w.tray.ok else None)
         if self.main:
-            m.add_command(label="Say goodbye (quit)", command=self.goodbye)
+            m.add_command(label="Say goodbye", command=self.goodbye, icon="✕", accelerator="quit")
         else:
-            m.add_command(label=f"Send {self.name} home", command=self.send_home)
+            m.add_command(label=f"Send {self.name} home", command=self.send_home, icon="✕")
         self.menu = m
         m.tk_popup(*sensors.cursor_pos())
 
     def add_settings(self, m):
-        size = tk.Menu(m, tearoff=0)
+        size = popmenu.Menu(m)
         for label, s in (("Fable  (small)", 4), ("Sonnet  (medium)", 5), ("Opus  (large)", 7)):
             size.add_radiobutton(label=label, variable=self.size_var, value=s, command=self.apply_size)
         m.add_cascade(label="Size", menu=size)
-        snd_menu = tk.Menu(m, tearoff=0)
+        snd_menu = popmenu.Menu(m)
         for label, value in (("Off", "off"), ("Only when I interact", "interact"), ("Always (it's chatty)", "always")):
             snd_menu.add_radiobutton(label=label, variable=self.sound_var, value=value, command=self.apply_sound)
         snd_menu.add_separator()
@@ -2408,7 +2222,6 @@ class Clawd:
                           command=self.world.apply_hands)
         m.add_checkbutton(label="Start with Windows", variable=self.startup_var,
                           command=lambda: set_startup(self.startup_var.get()))
-        m.add_separator()
 
     def apply_size(self):
         self.cfg["scale"] = self.size_var.get()
@@ -2681,6 +2494,7 @@ class Clawd:
     def finalize(self, p):
         now = self.now
         p["kind"] = self.kind
+        p["outfit"], p["pal"] = self.outfit or None, self.pal
         p["color"] = {ORANGE: self.pal["body"], ANGRY_ORANGE: self.pal["angry"],
                       "#c9351f": self.pal["rage"]}.get(p["color"], p["color"])
         if self.mode == "air" and p["legs"] in STAND_LEGS:
@@ -2747,6 +2561,11 @@ class Clawd:
             self.check_petting()
         self.pose = self.finalize(self.frame_pose(dt))
         self.update_effects(dt)
+
+    def set_outfit(self, o):
+        """Wear a new outfit right away (the wardrobe calls this on every click)."""
+        self.outfit = outfit.clean(o)
+        self.pal = sprite.palette(self.kind, self.outfit)
 
     def render(self):
         c, S, p = self.canvas, self.S, self.pose
@@ -4096,6 +3915,53 @@ class World:
         if self.hotkeys:
             self.hotkeys.set(want)
 
+    # -- wardrobe (wardrobe.py / outfit.py)
+    def get_outfit(self, kind):
+        return outfit.clean(self.cfg.get("outfits", {}).get(kind))
+
+    def set_outfit(self, kind, o):
+        outs = self.cfg.setdefault("outfits", {})
+        if o:
+            outs[kind] = o
+        else:
+            outs.pop(kind, None)
+        save_settings(self.cfg)
+        p = self.pet(kind)
+        if p:
+            p.set_outfit(o)
+
+    def open_wardrobe(self, kind="clawd"):
+        dlg = getattr(self, "_wardrobe", None)
+        try:
+            if dlg and not dlg.closed and dlg.top.winfo_exists():
+                dlg.switch_kind(kind)
+                return dlg.top.lift()
+        except tk.TclError:
+            pass
+        import wardrobe
+        self._wardrobe = wardrobe.Wardrobe(self.root, self.get_outfit, self.set_outfit, kind, icon=self.ico)
+        p = self.pet(kind)
+        if p and not self.hidden:
+            p.touch()
+            p.say(random.choice(["ooh, new clothes?", "make me look good!", "fashion time!"]), 2.5)
+
+    # -- LAN games (games/): their own window and process
+    def open_games(self):
+        cmd = [sys.executable, "--games"] if FROZEN else [sys.executable.replace("python.exe", "pythonw.exe"),
+                                                        os.path.abspath(__file__), "--games"]
+        # a fresh, independent copy of the app (its own unpacked files), so quitting the pet won't kill the games
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_PYI", "_MEI"))}
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        try:
+            subprocess.Popen(cmd, cwd=os.path.dirname(cmd[0] if FROZEN else cmd[1]), close_fds=True, env=env)
+        except Exception:
+            log("games: " + traceback.format_exc())
+            return
+        p = self.pet("clawd")
+        if p and not self.hidden:
+            p.touch()
+            p.say(random.choice(["game night!", "let's play!", "gather the crew!"]), 2.5)
+
     # -- tray icon (tray.py): settings, hide/show, quit
     def snapshot(self):
         """Plain copy of what the tray menu shows. The tray thread reads this, never Tk."""
@@ -4136,6 +4002,7 @@ class World:
         if s.get("game"):
             games.append(("End game", "end_game"))
         games.append(("Stop focus", "unfocus") if s.get("focus") else ("Focus with me (25 min)", "focus"))
+        games += ["-", ("Play with friends (LAN party)...", "lan_games")]
         links = []
         for i, name in enumerate(s.get("links", [])):
             tags = (["triple-click"] if i == s.get("tap") else []) + ([f"Ctrl+Alt+{i + 1}"] if s.get("hotkeys") else [])
@@ -4167,7 +4034,7 @@ class World:
                        {"disabled": up[0] == "busy"})]
         return [(f"Clawd v{VERSION}", "", {"disabled": True}), "-",
                 ("Show Clawd" if s.get("hidden") else "Hide Clawd", "toggle_hide"),
-                ("Bring Clawd here", "summon"), "-",
+                ("Bring Clawd here", "summon"), ("Dress me up... (wardrobe)", "wardrobe"), "-",
                 ("Toys && treats", toy_items), ("Games", games), ("Open", links),
                 ("Friends", friends or [("(everyone's here)", "", {"disabled": True})]), "-",
                 ("Settings", settings)] + (["-"] + update if update else []) + ["-", ("Quit Clawd", "quit")]
@@ -4196,6 +4063,8 @@ class World:
             return
         if key == "update_check":
             return self.check_updates()
+        if key == "lan_games":
+            return self.open_games()
         quiet = key in ("edit_links", "folder", "talk", "prank", "hotkeys", "startup", "tts") or \
             key.startswith(("size:", "sound:", "home:"))
         if self.hidden and not quiet:       # playing needs him on screen
@@ -4231,7 +4100,8 @@ class World:
                    "unfocus": main.stop_focus, "edit_links": self.edit_links, "tts": self.apply_tts,
                    "talk": main.apply_talk, "prank": main.apply_prank, "hands": self.apply_hands,
                    "startup": lambda: set_startup(self.startup_var.get()),
-                   "hotkeys": self.toggle_hotkeys, "folder": lambda: os.startfile(APP_DIR)}
+                   "hotkeys": self.toggle_hotkeys, "folder": lambda: os.startfile(APP_DIR),
+                   "wardrobe": lambda: self.open_wardrobe("clawd")}
         if key in actions:
             actions[key]()
         self.snapshot()
@@ -4932,6 +4802,10 @@ def main():
     if "--cc-hook" in sys.argv:          # Claude Code hook mode: record the event and exit (no pet)
         import cc_hook
         return cc_hook.main()
+    if "--games" in sys.argv:            # the LAN games window (its own process)
+        sensors.enable_dpi_awareness()
+        from games import hub
+        return hub.main()
     sensors.enable_dpi_awareness()
     # one Clawd at a time. Just after an update the old copy is still closing: wait for it (up to 20 s)
     deadline = time.time() + (20 if "--after-update" in sys.argv else 0)

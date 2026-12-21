@@ -1,0 +1,421 @@
+CREDITS - Clawd games sound effects (games/sfx)
+============================================================
+
+All files were trimmed, converted to mono 44.1 kHz Ogg Vorbis (q5) and peak-normalized to -1 dBFS.
+Mix levels live in manifest.json ('gain'). Layered sounds list every source used.
+Licenses: CC0 (public domain dedication), CC-BY 3.0 / CC-BY 4.0 (attribution required, credited below).
+No CC-BY-SA, GPL or NonCommercial material is included.
+
+Required attributions (CC-BY):
+  * "9 sci-fi computer sounds and beeps" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/9-sci-fi-computer-sounds-and-beeps
+  * "2 metal weapon clicks" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/2-metal-weapon-clicks
+  * "2 High Quality Explosions" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/2-high-quality-explosions
+  * "3 Item sounds" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/3-item-sounds
+  * "4 projectile launches" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/4-projectile-launches
+  * "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+  * "Day 1 - Cinematic transition sound" by copyc4t, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/day-1-cinematic-transition-sound
+  * "Cartoonish sound for throwing things" by copyc4t, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/cartoonish-sound-for-throwing-things
+  * "JC Sounds Sci-Fi Pack Vol 1" by JC Sounds, licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1
+  * "JC Sounds UI Utility Pack Vol 1" by JC Sounds, licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) - https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+  * "Horror Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/horror-sound-effects-library
+  * "Sci-Fi Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/sci-fi-sound-effects-library
+  * "UI Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/ui-sound-effects-library
+  * "Fire Loop" by qubodup (Iwan Gabovitch), licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/) - https://opengameart.org/content/fire-loop
+
+CC0 sources (credit not required, given anyway):
+  * "Swishes Sound Pack" by artisticdude - https://opengameart.org/content/swishes-sound-pack
+  * "Steam Whistle" by bart (Bart Kelsey) - https://opengameart.org/content/steam-whistle
+  * "Mechanical Sounds" by BMacZero - https://opengameart.org/content/mechanical-sounds
+  * "Pop Sounds" by cogitollc - https://opengameart.org/content/pop-sounds
+  * "Alien Blaster" by cyklon698 - https://opengameart.org/content/alien-blaster
+  * "Boost or Launch or Thruster Sound Effect" by EZduzziteh - https://opengameart.org/content/boost-or-launch-or-thruster-sound-effect
+  * "52 CC0 Drums and Synths" by fvcalderan - https://opengameart.org/content/52-cc0-drums-and-synths
+  * "54 Casino sound effects (cards, dice, chips)" by Kenney (kenney.nl) - https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+  * "63 Digital sound effects (lasers, phasers, space etc.)" by Kenney (kenney.nl) - https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+  * "Impact Sounds" by Kenney (kenney.nl) - https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+  * "Interface Sounds" by Kenney (kenney.nl) - https://opengameart.org/content/interface-sounds
+  * "50 RPG sound effects" by Kenney (kenney.nl) - https://opengameart.org/content/50-rpg-sound-effects
+  * "Sci-Fi Sounds" by Kenney (kenney.nl) - https://opengameart.org/content/sci-fi-sounds
+  * "51 UI sound effects (buttons, switches and clicks)" by Kenney (kenney.nl) - https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+  * "Ghost" by Ogrebane - https://opengameart.org/content/ghost
+  * "6 User Interface Ding Clicks" by qubodup (Iwan Gabovitch) - https://opengameart.org/content/6-user-interface-ding-clicks
+  * "Door Open Door Close Set" by qubodup (Iwan Gabovitch) - https://opengameart.org/content/door-open-door-close-set
+  * "Metal Interactions" by qubodup (Iwan Gabovitch) - https://opengameart.org/content/metal-interactions
+  * "Punch" by qubodup (Iwan Gabovitch) - https://opengameart.org/content/punch
+  * "30 CC0 SFX loops" by rubberduck - https://opengameart.org/content/30-cc0-sfx-loops
+  * "Gun Reload Sounds" by SpringySpringo - https://opengameart.org/content/gun-reload-sounds
+
+Synthesized parts: made for Clawd (synthesized) with numpy/scipy; released with the game.
+
+Per-file sources
+------------------------------------------------------------
+
+pistol_1.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/pistol.wav | edit: trimmed to 0.8 s
+pistol_2.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/pistol.wav | edit: trimmed, +0.7 semitone varispeed
+pistol_3.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/pistol.wav | edit: trimmed, -0.6 semitone varispeed
+
+smg_1.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/cg1.wav | edit: shortened, +2 st, high-passed 110 Hz
+smg_2.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/cg1.wav | edit: shortened, +2.8 st, high-passed 110 Hz
+
+rifle_1.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/rifle.wav | edit: shot portion only (0-0.64 s)
+rifle_2.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/rifle.wav | edit: shot portion, -0.6 st varispeed
+
+shotgun.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/shotgun.wav | edit: full blast + pump
+
+sniper.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/rifle.wav | edit: shot + bolt, -2 st varispeed
+    - "2 High Quality Explosions" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/2-high-quality-explosions
+      original file: explosions/explodemini.wav | edit: low-passed 140 Hz sub layer, -7 dB
+
+minigun_1.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/cg1.wav | edit: cut to 0.22 s for rapid fire
+minigun_2.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/cg1.wav | edit: cut, +0.6 st
+minigun_3.ogg
+    - "Chaingun, pistol, rifle, shotgun shots" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/chaingun-pistol-rifle-shotgun-shots
+      original file: shots/cg1.wav | edit: cut, -0.6 st
+
+rocket_fire.ogg
+    - "4 projectile launches" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/4-projectile-launches
+      original file: launches/rlaunch.wav | edit: first 1.3 s, long fade
+
+explosion_1.ogg
+    - "2 High Quality Explosions" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/2-high-quality-explosions
+      original file: explosions/explode.wav | edit: full
+explosion_2.ogg
+    - "2 High Quality Explosions" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/2-high-quality-explosions
+      original file: explosions/explodemini.wav | edit: full
+
+grenade_throw.ogg
+    - "Cartoonish sound for throwing things" by copyc4t | CC-BY 3.0 | https://opengameart.org/content/cartoonish-sound-for-throwing-things
+      original file: cartoon-throw_0.wav | edit: trimmed
+
+grenade_bounce_1.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_metal_light_000.ogg | edit: cut to 0.3 s
+grenade_bounce_2.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_metal_light_001.ogg | edit: cut to 0.3 s
+grenade_bounce_3.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_metal_light_002.ogg | edit: cut to 0.3 s
+
+flamethrower.ogg
+    - "Fire Loop" by qubodup (Iwan Gabovitch) | CC-BY 3.0 | https://opengameart.org/content/fire-loop
+      original file: qubodupFireLoop.flac | edit: 2.35 s section, looped (0.35 s equal-power crossfade)
+    - "Sci-Fi Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/sci-fi-sounds
+      original file: Audio/thrusterFire_003.ogg | edit: low rush layer, -7 dB
+
+laser_1.ogg
+    - "Alien Blaster" by cyklon698 | CC0 | https://opengameart.org/content/alien-blaster
+      original file: alien-blaster.wav | edit: trimmed
+laser_2.ogg
+    - "Alien Blaster" by cyklon698 | CC0 | https://opengameart.org/content/alien-blaster
+      original file: alien-blaster.wav | edit: +1 st varispeed
+
+reload.ogg
+    - "Gun Reload Sounds" by SpringySpringo | CC0 | https://opengameart.org/content/gun-reload-sounds
+      original file: gunreload1.wav | edit: lead silence trimmed, HP 130 Hz (hum removal)
+
+empty_click.ogg
+    - "2 metal weapon clicks" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/2-metal-weapon-clicks
+      original file: clicks/outofammo.wav | edit: trimmed
+
+weapon_pickup.ogg
+    - "Gun Reload Sounds" by SpringySpringo | CC0 | https://opengameart.org/content/gun-reload-sounds
+      original file: shotguncock_0.wav | edit: trimmed, HP 100 Hz
+
+health_pickup.ogg
+    - "63 Digital sound effects (lasers, phasers, space etc.)" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+      original file: powerUp8.mp3 | edit: main
+    - "JC Sounds Sci-Fi Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1
+      original file: SciFi Pack Vol 1/Single_SciFi Pack Vol 1_PickUp_02.wav | edit: sparkle layer, -9 dB
+
+jetpack.ogg
+    - "Sci-Fi Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/sci-fi-sounds
+      original file: Audio/thrusterFire_002.ogg | edit: 2.35 s section, HP 90 Hz, looped (0.35 s crossfade)
+
+footstep_1.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_concrete_000.ogg | edit: high-passed 80 Hz
+footstep_2.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_concrete_001.ogg | edit: high-passed 80 Hz
+footstep_3.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_concrete_002.ogg | edit: high-passed 80 Hz
+footstep_4.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_concrete_003.ogg | edit: high-passed 80 Hz
+
+land_1.ogg
+    - "3 Item sounds" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/3-item-sounds
+      original file: items/land.wav | edit: main impact
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_soft_heavy_000.ogg | edit: low thud layer, -3 dB
+land_2.ogg
+    - "3 Item sounds" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/3-item-sounds
+      original file: items/land.wav | edit: main impact, -1.5 st
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_soft_heavy_001.ogg | edit: low thud layer, -3 dB
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_concrete_004.ogg | edit: scuff layer, -8 dB
+
+jump_1.ogg
+    - "Boost or Launch or Thruster Sound Effect" by EZduzziteh | CC0 | https://opengameart.org/content/boost-or-launch-or-thruster-sound-effect
+      original file: boost_0.mp3 | edit: trimmed
+jump_2.ogg
+    - "Boost or Launch or Thruster Sound Effect" by EZduzziteh | CC0 | https://opengameart.org/content/boost-or-launch-or-thruster-sound-effect
+      original file: boost_0.mp3 | edit: -1 st varispeed
+
+hit_player_1.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_punch_heavy_000.ogg | edit: cut to 0.36 s, HP 50 Hz
+hit_player_2.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_punch_heavy_001.ogg | edit: cut to 0.36 s, HP 50 Hz
+hit_player_3.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_punch_heavy_003.ogg | edit: cut to 0.36 s, HP 50 Hz
+
+hit_wall_1.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_generic_light_000.ogg | edit: impact
+    - made for Clawd (synthesized): ricochet whine layer (synthesized), -5 dB
+hit_wall_2.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_metal_medium_001.ogg | edit: cut to 0.2 s
+hit_wall_3.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_generic_light_002.ogg | edit: impact
+    - made for Clawd (synthesized): ricochet whine layer (synthesized), -6 dB
+
+melee_swing_1.ogg
+    - "Swishes Sound Pack" by artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack
+      original file: swishes/swish-4.wav
+melee_swing_2.ogg
+    - "Swishes Sound Pack" by artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack
+      original file: swishes/swish-7.wav
+
+melee_hit_1.ogg
+    - "Punch" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/punch
+      original file: qubodupPunch/qubodupPunch01.flac | edit: cut to 0.36 s
+melee_hit_2.ogg
+    - "Punch" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/punch
+      original file: qubodupPunch/qubodupPunch05.flac | edit: cut to 0.36 s
+
+death.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_punch_heavy_002.ogg | edit: body hit
+    - "63 Digital sound effects (lasers, phasers, space etc.)" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+      original file: phaserDown3.mp3 | edit: descending tone layer, -4 dB
+
+respawn.ogg
+    - "9 sci-fi computer sounds and beeps" by Michel Baradari (apollo-music.de) | CC-BY 3.0 | https://opengameart.org/content/9-sci-fi-computer-sounds-and-beeps
+      original file: generic_sounds/teleport.wav | edit: first 1.05 s, faded
+
+kill_confirm.ogg
+    - "6 User Interface Ding Clicks" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/6-user-interface-ding-clicks
+      original file: dingClicks/dingCling-neutral.ogg | edit: + small synthetic room tail
+
+headshot.ogg
+    - "6 User Interface Ding Clicks" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/6-user-interface-ding-clicks
+      original file: dingClicks/dingCling-neutral.ogg | edit: +7 st (a fifth up), small synthetic room tail
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_glass_light_000.ogg | edit: bright transient layer, -7 dB
+
+match_start.ogg
+    - "Steam Whistle" by bart (Bart Kelsey) | CC0 | https://opengameart.org/content/steam-whistle
+      original file: steam_whistle.wav | edit: first 1.15 s, faded
+
+match_end.ogg
+    - "Sci-Fi Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/sci-fi-sound-effects-library
+      original file: Sci-Fi Sound Library/Wav/Jingle_Achievement_00.wav | edit: first 3.0 s, faded
+
+countdown.ogg
+    - "JC Sounds UI Utility Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+      original file: UI Utility Pack Vol 1/Set 6/UI_Single_Set 6_02.wav
+
+scope.ogg
+    - "50 RPG sound effects" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+      original file: OGG/metalLatch.ogg
+
+bullet_whiz_1.ogg
+    - made for Clawd (synthesized)
+bullet_whiz_2.ogg
+    - made for Clawd (synthesized)
+
+kill.ogg
+    - "Horror Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/horror-sound-effects-library
+      original file: Horror Sound Library/Wav/Stab_Knife_00.wav | edit: stab
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: impact_soft_heavy_002.ogg | edit: body thud at +110 ms, HP 60 Hz, -4 dB
+
+body_report.ogg
+    - "Horror Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/horror-sound-effects-library
+      original file: Horror Sound Library/Wav/Jingle_Achievement_00.wav | edit: first 2.7 s, faded
+
+emergency_meeting.ogg
+    - "Sci-Fi Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/sci-fi-sound-effects-library
+      original file: Sci-Fi Sound Library/Wav/Alarm_Loop_01.wav | edit: two blasts (second at +0.8 s)
+
+vent_enter.ogg
+    - "Metal Interactions" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/metal-interactions
+      original file: metal_interactions/metal_interaction2.wav | edit: hatch clank
+    - "Swishes Sound Pack" by artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack
+      original file: swishes/swish-1.wav | edit: -3 st slide whoosh at +90 ms, -5 dB
+
+vent_exit.ogg
+    - "Swishes Sound Pack" by artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack
+      original file: swishes/swish-9.wav | edit: -1 st whoosh, -5 dB
+    - "Mechanical Sounds" by BMacZero | CC0 | https://opengameart.org/content/mechanical-sounds
+      original file: clank1.wav | edit: clank at +80 ms
+
+task_complete.ogg
+    - "6 User Interface Ding Clicks" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/6-user-interface-ding-clicks
+      original file: dingClicks/dingCling-levelup.ogg | edit: HP 220 Hz (rumble removal)
+
+task_beep.ogg
+    - "JC Sounds UI Utility Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+      original file: UI Utility Pack Vol 1/Set 14/UI_TwoNote Up_Set 14_01.wav | edit: first two notes (0-0.15 s)
+
+task_click.ogg
+    - "51 UI sound effects (buttons, switches and clicks)" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+      original file: click3.wav
+
+task_swipe.ogg
+    - "54 Casino sound effects (cards, dice, chips)" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+      original file: Audio/card-shove-3.ogg | edit: HP 120 Hz
+
+task_pour.ogg
+    - "30 CC0 SFX loops" by rubberduck | CC0 | https://opengameart.org/content/30-cc0-sfx-loops
+      original file: water_flowing.ogg | edit: 1.3 s section, faded in/out
+
+task_fail.ogg
+    - "6 User Interface Ding Clicks" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/6-user-interface-ding-clicks
+      original file: dingClicks/dingCling-negative.ogg
+
+vote_cast.ogg
+    - "50 RPG sound effects" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+      original file: OGG/bookPlace1.ogg | edit: stamp-like thump
+
+vote_reveal.ogg
+    - "52 CC0 Drums and Synths" by fvcalderan | CC0 | https://opengameart.org/content/52-cc0-drums-and-synths
+      original file: snare0.ogg | edit: roll strokes
+    - "52 CC0 Drums and Synths" by fvcalderan | CC0 | https://opengameart.org/content/52-cc0-drums-and-synths
+      original file: snare1.ogg | edit: roll strokes
+    - "52 CC0 Drums and Synths" by fvcalderan | CC0 | https://opengameart.org/content/52-cc0-drums-and-synths
+      original file: snare2.ogg | edit: roll strokes
+    - "52 CC0 Drums and Synths" by fvcalderan | CC0 | https://opengameart.org/content/52-cc0-drums-and-synths
+      original file: kick0.ogg | edit: final hit
+    - "52 CC0 Drums and Synths" by fvcalderan | CC0 | https://opengameart.org/content/52-cc0-drums-and-synths
+      original file: cymbal0.ogg | edit: final hit
+    - made for Clawd (synthesized): arranged as an accelerating roll + small synthetic room
+
+ejected.ogg
+    - made for Clawd (synthesized)
+
+crew_win.ogg
+    - "Sci-Fi Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/sci-fi-sound-effects-library
+      original file: Sci-Fi Sound Library/Wav/Jingle_Win_00.wav | edit: first 3.0 s, faded
+
+bug_win.ogg
+    - "Horror Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/horror-sound-effects-library
+      original file: Horror Sound Library/Wav/Jingle_Lose_00.wav | edit: first 3.0 s, faded
+
+sabotage_alarm.ogg
+    - "Sci-Fi Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/sci-fi-sound-effects-library
+      original file: Sci-Fi Sound Library/Wav/Alarm_Loop_00.wav | edit: two whoops back to back (2.18 s loop)
+
+lights_off.ogg
+    - "UI Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/ui-sound-effects-library
+      original file: Wav/Click_Heavy_00.wav | edit: breaker clunk, 0.55 s
+    - "JC Sounds Sci-Fi Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1
+      original file: SciFi Pack Vol 1/Single_SciFi Pack Vol 1_Energy Power Down_Short_var 1.wav | edit: power-down hum at +40 ms, -3 dB
+
+lights_on.ogg
+    - "UI Sound Effects Library" by Little Robot Sound Factory (littlerobotsoundfactory.com) | CC-BY 3.0 | https://opengameart.org/content/ui-sound-effects-library
+      original file: Wav/Click_Heavy_00.wav | edit: breaker clunk, 0.55 s
+    - "JC Sounds Sci-Fi Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-sci-fi-pack-vol-1
+      original file: SciFi Pack Vol 1/Single_SciFi Pack Vol 1_Boost PowerUp_v1.wav | edit: power-up sweep at +30 ms, -4 dB
+
+door_close.ogg
+    - "Door Open Door Close Set" by qubodup (Iwan Gabovitch) | CC0 | https://opengameart.org/content/door-open-door-close-set
+      original file: qubodup-DoorSet/flac/qubodup-DoorClose08.flac | edit: first 0.7 s
+
+chat_message.ogg
+    - "Pop Sounds" by cogitollc | CC0 | https://opengameart.org/content/pop-sounds
+      original file: pop1.ogg
+
+role_reveal.ogg
+    - "Day 1 - Cinematic transition sound" by copyc4t | CC-BY 3.0 | https://opengameart.org/content/day-1-cinematic-transition-sound
+      original file: Day_1_v2.ogg | edit: first 2.6 s, faded
+
+ghost.ogg
+    - "Ghost" by Ogrebane | CC0 | https://opengameart.org/content/ghost
+      original file: ghost.wav | edit: first 2.0 s, faded
+
+cooldown_ready.ogg
+    - "Interface Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/interface-sounds
+      original file: Audio/pluck_002.ogg
+
+footstep_office_1.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_carpet_000.ogg | edit: high-passed 70 Hz
+footstep_office_2.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_carpet_001.ogg | edit: high-passed 70 Hz
+footstep_office_3.ogg
+    - "Impact Sounds" by Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds (files taken from the CC0 mirror https://github.com/Boyquotes/kenney-impact-sounds-for-godot)
+      original file: footstep_carpet_003.ogg | edit: high-passed 70 Hz
+
+ui_click.ogg
+    - "Interface Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/interface-sounds
+      original file: Audio/click_001.ogg
+
+ui_hover.ogg
+    - "51 UI sound effects (buttons, switches and clicks)" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+      original file: rollover2.wav
+
+ui_back.ogg
+    - "Interface Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/interface-sounds
+      original file: Audio/back_002.ogg
+
+ui_error.ogg
+    - "Interface Sounds" by Kenney (kenney.nl) | CC0 | https://opengameart.org/content/interface-sounds
+      original file: Audio/error_006.ogg
+
+player_join.ogg
+    - "JC Sounds UI Utility Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+      original file: UI Utility Pack Vol 1/Set 10/UI_Flourish Up_Set 10_01.wav
+
+player_leave.ogg
+    - "JC Sounds UI Utility Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+      original file: UI Utility Pack Vol 1/Set 10/UI_Flourish Down_Set 10_02.wav
+
+ready.ogg
+    - "JC Sounds UI Utility Pack Vol 1" by JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1
+      original file: UI Utility Pack Vol 1/Set 19/UI_Single Up_Set 19_01.wav
+
+chat.ogg
+    - "Pop Sounds" by cogitollc | CC0 | https://opengameart.org/content/pop-sounds
+      original file: pop4.ogg

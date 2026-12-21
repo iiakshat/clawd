@@ -1,0 +1,488 @@
+{
+  "pistol": {
+    "files": [
+      "pistol_1.ogg",
+      "pistol_2.ogg",
+      "pistol_3.ogg"
+    ],
+    "gain": 0.6,
+    "loop": false
+  },
+  "smg": {
+    "files": [
+      "smg_1.ogg",
+      "smg_2.ogg"
+    ],
+    "gain": 0.77,
+    "loop": false
+  },
+  "rifle": {
+    "files": [
+      "rifle_1.ogg",
+      "rifle_2.ogg"
+    ],
+    "gain": 0.57,
+    "loop": false
+  },
+  "shotgun": {
+    "files": [
+      "shotgun.ogg"
+    ],
+    "gain": 0.54,
+    "loop": false
+  },
+  "sniper": {
+    "files": [
+      "sniper.ogg"
+    ],
+    "gain": 0.86,
+    "loop": false
+  },
+  "minigun": {
+    "files": [
+      "minigun_1.ogg",
+      "minigun_2.ogg",
+      "minigun_3.ogg"
+    ],
+    "gain": 0.54,
+    "loop": false
+  },
+  "rocket_fire": {
+    "files": [
+      "rocket_fire.ogg"
+    ],
+    "gain": 0.67,
+    "loop": false
+  },
+  "explosion": {
+    "files": [
+      "explosion_1.ogg",
+      "explosion_2.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "grenade_throw": {
+    "files": [
+      "grenade_throw.ogg"
+    ],
+    "gain": 0.38,
+    "loop": false
+  },
+  "grenade_bounce": {
+    "files": [
+      "grenade_bounce_1.ogg",
+      "grenade_bounce_2.ogg",
+      "grenade_bounce_3.ogg"
+    ],
+    "gain": 0.67,
+    "loop": false
+  },
+  "flamethrower": {
+    "files": [
+      "flamethrower.ogg"
+    ],
+    "gain": 0.43,
+    "loop": true
+  },
+  "laser": {
+    "files": [
+      "laser_1.ogg",
+      "laser_2.ogg"
+    ],
+    "gain": 0.55,
+    "loop": false
+  },
+  "reload": {
+    "files": [
+      "reload.ogg"
+    ],
+    "gain": 0.43,
+    "loop": false
+  },
+  "empty_click": {
+    "files": [
+      "empty_click.ogg"
+    ],
+    "gain": 0.97,
+    "loop": false
+  },
+  "weapon_pickup": {
+    "files": [
+      "weapon_pickup.ogg"
+    ],
+    "gain": 0.45,
+    "loop": false
+  },
+  "health_pickup": {
+    "files": [
+      "health_pickup.ogg"
+    ],
+    "gain": 0.44,
+    "loop": false
+  },
+  "jetpack": {
+    "files": [
+      "jetpack.ogg"
+    ],
+    "gain": 0.29,
+    "loop": true
+  },
+  "footstep": {
+    "files": [
+      "footstep_1.ogg",
+      "footstep_2.ogg",
+      "footstep_3.ogg",
+      "footstep_4.ogg"
+    ],
+    "gain": 0.62,
+    "loop": false
+  },
+  "land": {
+    "files": [
+      "land_1.ogg",
+      "land_2.ogg"
+    ],
+    "gain": 0.65,
+    "loop": false
+  },
+  "jump": {
+    "files": [
+      "jump_1.ogg",
+      "jump_2.ogg"
+    ],
+    "gain": 0.35,
+    "loop": false
+  },
+  "hit_player": {
+    "files": [
+      "hit_player_1.ogg",
+      "hit_player_2.ogg",
+      "hit_player_3.ogg"
+    ],
+    "gain": 0.98,
+    "loop": false
+  },
+  "hit_wall": {
+    "files": [
+      "hit_wall_1.ogg",
+      "hit_wall_2.ogg",
+      "hit_wall_3.ogg"
+    ],
+    "gain": 0.76,
+    "loop": false
+  },
+  "melee_swing": {
+    "files": [
+      "melee_swing_1.ogg",
+      "melee_swing_2.ogg"
+    ],
+    "gain": 0.75,
+    "loop": false
+  },
+  "melee_hit": {
+    "files": [
+      "melee_hit_1.ogg",
+      "melee_hit_2.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "death": {
+    "files": [
+      "death.ogg"
+    ],
+    "gain": 0.67,
+    "loop": false
+  },
+  "respawn": {
+    "files": [
+      "respawn.ogg"
+    ],
+    "gain": 0.49,
+    "loop": false
+  },
+  "kill_confirm": {
+    "files": [
+      "kill_confirm.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "headshot": {
+    "files": [
+      "headshot.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "match_start": {
+    "files": [
+      "match_start.ogg"
+    ],
+    "gain": 0.4,
+    "loop": false
+  },
+  "match_end": {
+    "files": [
+      "match_end.ogg"
+    ],
+    "gain": 0.44,
+    "loop": false
+  },
+  "countdown": {
+    "files": [
+      "countdown.ogg"
+    ],
+    "gain": 0.79,
+    "loop": false
+  },
+  "scope": {
+    "files": [
+      "scope.ogg"
+    ],
+    "gain": 0.79,
+    "loop": false
+  },
+  "bullet_whiz": {
+    "files": [
+      "bullet_whiz_1.ogg",
+      "bullet_whiz_2.ogg"
+    ],
+    "gain": 0.55,
+    "loop": false
+  },
+  "kill": {
+    "files": [
+      "kill.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "body_report": {
+    "files": [
+      "body_report.ogg"
+    ],
+    "gain": 0.67,
+    "loop": false
+  },
+  "emergency_meeting": {
+    "files": [
+      "emergency_meeting.ogg"
+    ],
+    "gain": 0.87,
+    "loop": false
+  },
+  "vent_enter": {
+    "files": [
+      "vent_enter.ogg"
+    ],
+    "gain": 0.72,
+    "loop": false
+  },
+  "vent_exit": {
+    "files": [
+      "vent_exit.ogg"
+    ],
+    "gain": 0.69,
+    "loop": false
+  },
+  "task_complete": {
+    "files": [
+      "task_complete.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "task_beep": {
+    "files": [
+      "task_beep.ogg"
+    ],
+    "gain": 0.25,
+    "loop": false
+  },
+  "task_click": {
+    "files": [
+      "task_click.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "task_swipe": {
+    "files": [
+      "task_swipe.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "task_pour": {
+    "files": [
+      "task_pour.ogg"
+    ],
+    "gain": 0.27,
+    "loop": false
+  },
+  "task_fail": {
+    "files": [
+      "task_fail.ogg"
+    ],
+    "gain": 0.71,
+    "loop": false
+  },
+  "vote_cast": {
+    "files": [
+      "vote_cast.ogg"
+    ],
+    "gain": 1.0,
+    "loop": false
+  },
+  "vote_reveal": {
+    "files": [
+      "vote_reveal.ogg"
+    ],
+    "gain": 0.83,
+    "loop": false
+  },
+  "ejected": {
+    "files": [
+      "ejected.ogg"
+    ],
+    "gain": 0.56,
+    "loop": false
+  },
+  "crew_win": {
+    "files": [
+      "crew_win.ogg"
+    ],
+    "gain": 0.74,
+    "loop": false
+  },
+  "bug_win": {
+    "files": [
+      "bug_win.ogg"
+    ],
+    "gain": 0.6,
+    "loop": false
+  },
+  "sabotage_alarm": {
+    "files": [
+      "sabotage_alarm.ogg"
+    ],
+    "gain": 0.33,
+    "loop": true
+  },
+  "lights_off": {
+    "files": [
+      "lights_off.ogg"
+    ],
+    "gain": 0.52,
+    "loop": false
+  },
+  "lights_on": {
+    "files": [
+      "lights_on.ogg"
+    ],
+    "gain": 0.48,
+    "loop": false
+  },
+  "door_close": {
+    "files": [
+      "door_close.ogg"
+    ],
+    "gain": 0.97,
+    "loop": false
+  },
+  "chat_message": {
+    "files": [
+      "chat_message.ogg"
+    ],
+    "gain": 0.65,
+    "loop": false
+  },
+  "role_reveal": {
+    "files": [
+      "role_reveal.ogg"
+    ],
+    "gain": 0.56,
+    "loop": false
+  },
+  "ghost": {
+    "files": [
+      "ghost.ogg"
+    ],
+    "gain": 0.3,
+    "loop": false
+  },
+  "cooldown_ready": {
+    "files": [
+      "cooldown_ready.ogg"
+    ],
+    "gain": 0.69,
+    "loop": false
+  },
+  "footstep_office": {
+    "files": [
+      "footstep_office_1.ogg",
+      "footstep_office_2.ogg",
+      "footstep_office_3.ogg"
+    ],
+    "gain": 0.51,
+    "loop": false
+  },
+  "ui_click": {
+    "files": [
+      "ui_click.ogg"
+    ],
+    "gain": 0.7,
+    "loop": false
+  },
+  "ui_hover": {
+    "files": [
+      "ui_hover.ogg"
+    ],
+    "gain": 0.35,
+    "loop": false
+  },
+  "ui_back": {
+    "files": [
+      "ui_back.ogg"
+    ],
+    "gain": 0.75,
+    "loop": false
+  },
+  "ui_error": {
+    "files": [
+      "ui_error.ogg"
+    ],
+    "gain": 0.6,
+    "loop": false
+  },
+  "player_join": {
+    "files": [
+      "player_join.ogg"
+    ],
+    "gain": 0.33,
+    "loop": false
+  },
+  "player_leave": {
+    "files": [
+      "player_leave.ogg"
+    ],
+    "gain": 0.24,
+    "loop": false
+  },
+  "ready": {
+    "files": [
+      "ready.ogg"
+    ],
+    "gain": 0.68,
+    "loop": false
+  },
+  "chat": {
+    "files": [
+      "chat.ogg"
+    ],
+    "gain": 0.6,
+    "loop": false
+  }
+}
