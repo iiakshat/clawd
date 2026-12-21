@@ -58,6 +58,10 @@ NOTE_COLORS = ("#6c8ef0", "#e06ca0", "#4fb487", "#e9a83c")
 
 GRAVITY = 2600.0           # px/s^2
 WALK = 75.0                # px/s
+CHUTE_MIN = 260            # px of drop below him before a let-go opens a parachute / balloons
+CHUTE_OPEN = 0.25          # s of free fall before it opens
+CHUTE_FALL = 105.0         # px/s: drifting down under it
+CHUTE_SWAY = 45.0          # px/s side to side
 STAND_LEGS = ("stand", "walkA", "walkB", "stompL", "stompR")
 CODE_APPS = {"code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "vscodium.exe"}
 CALM = {"idle", "walk", "sit", "think", "say", "stretch", "look_time", "chase", "wave", "butterfly", "land"}
@@ -92,6 +96,30 @@ GLYPHS = {
     ],
 }
 
+
+def _canopy():
+    """Parachute canopy rows: o = outline, a / b = alternating panels, last row = the hem the cords hang from."""
+    hws = (4, 7, 9, 10, 11, 11)
+    w = 2 * hws[-1]
+    rows = []
+    for r, hw in enumerate(hws):
+        prev = hws[r - 1] if r else 0
+        row = ["."] * w
+        for dx in range(-hw, hw):
+            edge = r == 0 or not -prev <= dx < prev or dx in (-hw, hw - 1)
+            row[dx + w // 2] = "o" if edge else "ab"[(dx + w) // 4 % 2]
+        rows.append("".join(row))
+    rows.append("".join("." if i in (3, 10, 11, 18) else "o" for i in range(w)))   # scalloped between cords
+    return rows
+
+
+CANOPY = _canopy()
+CANOPY_CORDS = (0, 7, 14, 21)          # hem columns the cords hang from (left two to the left hand)
+CHUTE_COLORS = (("#e8483b", PAPER), ("#4a8ef0", PAPER), ("#4fb487", "#f2c14e"), ("#f28fb8", PAPER))
+BALLOON = [".####.", "#s####", "#s####", "####d#", ".#ddd.", "..dd.."]   # # body, d shade, s shine
+BALLOON_SPOTS = ((-8, -15), (-3, -18), (2, -16), (6, -13))   # (left column - CX, top row - body top)
+CORD = "#6b625c"
+
 QUIPS = ["hmm...", "*beep boop*", "what are we building today?", "drink some water!", "you're doing great.",
          "is it Friday yet?", "tabs or spaces? ...don't answer.", "ship it!", "remember to commit!",
          "*hums quietly*", "I could use a snack. of tokens.", "have you tried turning it off and on?",
@@ -109,6 +137,9 @@ ANGRY_LINES = ["HEY!", "rude!!", "I'm not a frisbee!", "do NOT do that again.", 
 SULK_LINES = ["hmph.", "...", "not talking to you.", "*grumble*"]
 DRAG_LINES = ["whoa!", "where are we going?", "put me down!", "I can fly!", "wheee!"]
 FLY_LINES = ["wheeeee!", "aaaaaa!", "whoaaa!"]
+CHUTE_LINES = {"parachute": ["geronimooo~", "parachute time!", "I came prepared."],
+               "balloons": ["up, up and... down!", "balloon ride!", "I'm floating~"]}
+SOFT_LAND = ["touchdown!", "nailed the landing.", "smooth.", "again! again!"]
 WAKE_LINES = ["huh?! I'm up! I'm up!", "five more minutes...", "!!", "was I snoring?", "wha- who's there?"]
 CODE_OPEN = ["ooh, VS Code! let's build!", "code time!!", "let's ship something!", "I'll pair with you!"]
 CODE_FOCUS = ["back to code!", "*cracks knuckles*", "let's gooo", "focus mode."]
@@ -484,6 +515,7 @@ class Clawd:
         self.back_lines = None      # what to say when coming back after vanishing
         self.hide = None            # hide-and-seek spot while hiding
         self.after_land = None      # (act, dur) to start on the next landing
+        self.chute = None           # parachute / balloons while floating down after a let-go up high
 
         # body & physics
         self.vscreen = sensors.virtual_screen()
@@ -1782,7 +1814,18 @@ class Clawd:
 
     def air_step(self, dt):
         S = self.S
-        self.vy = min(self.vy + GRAVITY * dt, 4200.0)
+        ch = self.chute
+        if ch:
+            ch["t"] += dt
+        if ch and ch["t"] >= CHUTE_OPEN:
+            if not ch["open"]:
+                ch["open"] = True
+                self.snd("pop")
+                self.say(random.choice(CHUTE_LINES[ch["kind"]]), 2)
+            self.vy += (CHUTE_FALL - self.vy) * min(1.0, dt * 3.0)
+            self.vx = math.sin((ch["t"] - CHUTE_OPEN) * 1.2) * CHUTE_SWAY
+        else:
+            self.vy = min(self.vy + GRAVITY * dt, 4200.0)
         if self.thrown and not self.world.game:   # no drag in throwing games: shots fly true
             self.vx *= 1 - 0.3 * dt
         ox, oy = self.x, self.y
@@ -1834,6 +1877,8 @@ class Clawd:
 
     def landed(self, seg):
         impact = self.vy
+        if self.chute:
+            self.drop_chute(landed=True)
         if seg:
             r = sensors.window_rect(seg[0]) or (seg[2], seg[1], seg[3], seg[1] + 100)
             self.surface = {"hwnd": seg[0], "rect": r, "x1": seg[2], "x2": seg[3],
@@ -2193,6 +2238,7 @@ class Clawd:
             self.say("wha-?! put me down!")
         elif random.random() < 0.6:
             self.say(random.choice(DRAG_LINES))
+        self.drop_chute()
         self.start("held")
         self.mode = "drag"
         self.surface = None
@@ -2245,6 +2291,32 @@ class Clawd:
         if self.thrown_hard:
             self.say(random.choice(FLY_LINES), 1.5)
             self.snd("whee")
+        elif not self.thrown and not g:
+            self.open_chute()
+
+    def open_chute(self):
+        """Let go (not thrown) high above the floor: float down under a parachute or a bunch of balloons."""
+        floor = sensors.work_area(self.x, self.y - 2)[3]
+        below = [py for _h, py, x1, x2 in self.plats if py > self.y + 2 and x1 <= self.x <= x2]
+        if min(below + [floor]) - self.y < CHUTE_MIN:
+            return
+        kind = random.choice(("parachute", "balloons"))
+        colors = random.sample(toys.BALLOON_COLORS, 4) if kind == "balloons" else random.choice(CHUTE_COLORS)
+        self.chute = {"kind": kind, "colors": colors, "t": 0.0, "open": False, "spots": []}
+
+    def drop_chute(self, landed=False):
+        """Landed (or grabbed / knocked mid-air): the balloons pop, the parachute folds away."""
+        ch, self.chute = self.chute, None
+        if not ch or not ch["open"]:
+            return
+        for x, y, color in ch["spots"]:
+            if ch["kind"] == "balloons":
+                self.spawn("spark", color, x, y, vy=-15, life=0.6)
+            else:
+                self.spawn("puff", "#e6e1dc", x, y, vy=-20, life=0.5, blink=False)
+        self.snd("pop")
+        if landed:
+            self.say(random.choice(SOFT_LAND), 1.8)
 
     def show_menu(self, _e):
         self.touch()
@@ -2632,6 +2704,8 @@ class Clawd:
             if self.thrown:
                 return pose(legs="air1" if f else "air0", la="out" if f else 5, ra=5 if f else "out",
                             eyes="dizzy" if (self.bonked or self.shaken) else "wide", mouth="o")
+            if self.chute and self.chute["open"]:   # hanging on with both hands, legs kicking slowly
+                return pose(legs="air1" if int(self.now * 2.5) % 2 else "air0", la=5, ra=5, eyes="happy")
             return pose(legs="air0", la=5, ra=5, eyes="wide")
         self.at += dt
         fn = getattr(self, "act_" + self.act, None) or self.act_idle
@@ -2705,6 +2779,7 @@ class Clawd:
             fill = "#4fd16a" if self.hp > 60 else ("#f2c14e" if self.hp > 30 else "#e8382d")
             if self.hp > 0:
                 c.create_rectangle(x0, y0, x0 + (x1 - x0) * self.hp / 100, y0 + h, fill=fill, outline="")
+        self.draw_chute(top, L, R, sx)
 
         for q in self.parts:
             left = q["life"] - q["age"]
@@ -2727,6 +2802,51 @@ class Clawd:
             c.create_image(int(lx), int(ly), image=self.glyph_img("bfly0" if int(b["t"] * 10) % 2 else "bfly1",
                                                                   "#8ec5ff", self.gcs()))
         self.draw_bubble()
+
+    def art_img(self, rows, colors):
+        """PhotoImage from character rows; colors maps a character to its colour (others stay transparent)."""
+        S = self.S
+        key = ("art", tuple(rows), tuple(sorted(colors.items())), S)
+        img = self.imgs.get(key)
+        if img is None:
+            img = tk.PhotoImage(width=max(map(len, rows)) * S, height=len(rows) * S)
+            for y, row in enumerate(rows):
+                for x, ch in enumerate(row):
+                    if ch in colors:
+                        img.put(colors[ch], to=(x * S, y * S, x * S + S, y * S + S))
+            self.imgs[key] = img
+        return img
+
+    def draw_chute(self, top, L, R, sx):
+        """The open parachute or balloons above Clawd, cords down to his raised hands (top/L/R: body cells)."""
+        ch = self.chute
+        if not ch or not ch["open"] or self.mode != "air":
+            return
+        c, S = self.canvas, self.S
+        hands = ((L - 1) * S + sx, (R + 2) * S + sx)     # centres of the raised hands (arm height 5)
+        hy = top * S
+        wid = max(1, S // 3)
+        spots = []
+        if ch["kind"] == "parachute":
+            a, b = ch["colors"]
+            lean = round(math.sin((ch["t"] - CHUTE_OPEN) * 1.2 - 0.8))   # the canopy lags behind the sway
+            x0 = (CX - len(CANOPY[0]) // 2 + lean) * S + sx
+            y0 = (top - 1 - 6 - len(CANOPY)) * S
+            hem = y0 + len(CANOPY) * S
+            for i, col in enumerate(CANOPY_CORDS):
+                c.create_line(x0 + col * S + S / 2, hem - S / 2, hands[i >= 2], hy, fill=CORD, width=wid)
+            c.create_image(x0, y0, anchor="nw", image=self.art_img(CANOPY, {"o": INK, "a": a, "b": b}))
+            spots = [(x0 + len(CANOPY[0]) * S * k / 4, y0 + 2 * S, a) for k in (1, 2, 3)]
+        else:
+            for i, ((dc, dr), (body, dark)) in enumerate(zip(BALLOON_SPOTS, ch["colors"])):
+                bob = round(math.sin(ch["t"] * 2.2 + i * 1.7) * 0.7)
+                x0, y0 = (CX + dc) * S + sx, (top + dr + bob) * S
+                knot = (x0 + 3 * S, y0 + len(BALLOON) * S)
+                c.create_line(*knot, hands[i >= 2], hy, fill=CORD, width=wid)
+                c.create_image(x0, y0, anchor="nw",
+                               image=self.art_img(BALLOON, {"#": body, "d": dark, "s": "#ffffff"}))
+                spots.append((x0 + 3 * S, y0 + 2 * S, body))
+        ch["spots"] = spots
 
     def draw_bubble(self):
         b = self.bubble
@@ -2766,6 +2886,7 @@ class Clawd:
         """Thrown clean off the screen (or deleted): hide, then drop back in from the top later."""
         self.mode = "gone"
         self.vx = self.vy = 0.0
+        self.chute = None
         self.back_lines = lines
         self.win.withdraw()
         self.root.after(delay_ms or random.randint(2200, 3500), self.come_back)
@@ -2855,6 +2976,7 @@ class Clawd:
         """Launched by another pet (push / throw / superpower hit) - bounces, but isn't the user's throw."""
         if self.mode in ("drag", "gone"):
             return
+        self.drop_chute()
         if self.surface:
             self.ignore = (self.surface["hwnd"], self.now + 0.3)
         self.mode, self.surface, self.carrier = "air", None, None

@@ -21,6 +21,7 @@ Clawd walks around your screen, sits on top of your windows, plays fetch and rea
 | Double-click | listens for a voice command ("dance", "joke", "open youtube", "play fetch") |
 | Triple-click | opens your favourite site (pick it in **Open > Edit links...**) |
 | Drag and throw | he flies (throw him 3 times and he takes revenge) |
+| Lift him up high and let go | he floats down slowly under a parachute or a bunch of balloons |
 | Rub the cursor over him | petting |
 | Ctrl+Alt+1 … 9 | opens quick link 1 … 9 from anywhere |
 
