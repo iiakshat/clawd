@@ -19,6 +19,7 @@ PLAY WITH HIM
   Double-click         talk to him ("dance", "tell me a joke", "open youtube", "play fetch")
   Triple-click         open your favourite site
   Drag and throw       he flies! (don't do it 3 times in a row... he gets revenge)
+  Lift him and let go  up high, he floats down on a parachute or a bunch of balloons
   Rub the cursor       petting
 
 TOYS AND TREATS  (right-click > Toys & treats)
