@@ -1,6 +1,6 @@
 """publish_release.py - build Clawd.exe and publish it as a GitHub release. Everyone's Clawd updates from it.
 
-    1. bump VERSION in clawd.py and commit your changes
+    1. bump VERSION in version.py and commit your changes
     2. python publish_release.py "what's new in this version"
 
 It builds dist\\Clawd.exe, pushes the current branch, creates the release v<VERSION> on GitHub and uploads
@@ -54,10 +54,10 @@ def call(method, url, tok, data=None, content_type="application/json"):
 
 def main():
     notes = " ".join(sys.argv[1:]).strip()
-    src = open(os.path.join(HERE, "clawd.py"), encoding="utf-8").read()
+    src = open(os.path.join(HERE, "version.py"), encoding="utf-8").read()
     m = re.search(r'^VERSION = "(\d+\.\d+\.\d+)"', src, re.M)
     if not m:
-        sys.exit('clawd.py has no VERSION = "x.y.z" line')
+        sys.exit('version.py has no VERSION = "x.y.z" line')
     tag = "v" + m.group(1)
 
     dirty = git("status", "--porcelain")
@@ -66,7 +66,7 @@ def main():
     tok = token()
     status, _ = call("GET", f"{API}/releases/tags/{tag}", tok)
     if status == 200:
-        sys.exit(f"{tag} is already released. Bump VERSION in clawd.py first.")
+        sys.exit(f"{tag} is already released. Bump VERSION in version.py first.")
     status, latest = call("GET", f"{API}/releases/latest", tok)
     if status == 200 and latest.get("tag_name"):
         from updater import parse

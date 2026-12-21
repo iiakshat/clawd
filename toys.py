@@ -819,10 +819,9 @@ class Toy:
         try:
             if not self.alive or self._mode == "burst":
                 return
-            m = tk.Menu(self.root, tearoff=0)
-            m.add_command(label=self.label.split("  ")[0], state="disabled")
-            m.add_separator()
-            m.add_command(label="Put it away", command=self.poof)
+            import popmenu
+            m = popmenu.Menu(self.root, title=self.label.split("  ")[0].strip())
+            m.add_command(label="Put it away", command=self.poof, icon="✕")
             m.tk_popup(*sensors.cursor_pos())
         except Exception:
             _oops()

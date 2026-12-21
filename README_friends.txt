@@ -34,6 +34,19 @@ YOUR OWN SITES
   Ctrl+Alt+1, Ctrl+Alt+2, ... open links 1, 2, ... from anywhere.
   Then double-click Clawd and say "open <name>".
 
+DRESS HIM UP
+  Right-click Clawd > Dress me up...  (or tray icon > Dress me up)
+  Hair, hats, moustaches, glasses, earrings, bracelets, clothes, shoes, capes, colours.
+
+LAN PARTY GAMES  (right-click > Games > Play with friends)
+  Everyone on the same Wi-Fi opens it. One person clicks "Host a room", the others click Join.
+  Office Wi-Fi hides the room? Use "Join by IP" with the IP shown at the top of the host's lobby.
+  If Windows asks about network access, allow it on private networks.
+  Clawd Commandos   jetpack shooter: guns everywhere, grenades, rockets, exploding barrels.
+  Who's the Bug?    the Team does tasks; the hidden Bugs knife people and sabotage. Find them, vote them out.
+  F11 = fullscreen. Esc = menu (controls, leave). Change any key in Controls.
+  Sound credits: games/sfx/CREDITS.txt in the source on GitHub.
+
 UPDATES
   Clawd updates himself. Every few hours he checks for a new version and downloads it quietly.
   He switches over the next time you're away from the keyboard (or pick tray icon > Restart to update).

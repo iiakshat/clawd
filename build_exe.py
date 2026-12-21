@@ -42,8 +42,8 @@ def main():
                 "matplotlib", "scipy", "pandas", "jax", "jaxlib", "torch", "tensorflow", "IPython", "pytest",
                 "requests", "urllib3", "PIL.ImageQt", "PyQt5", "PyQt6", "PySide2", "PySide6"]
     hidden = ["toys", "angry", "arena", "tts", "gestures", "hotkeys", "linkedit", "cc_hook", "sounds", "voice", "tray",
-              "updater", "PIL.ImageGrab", "PIL.ImageTk", "PIL.ImageChops", "PIL.ImageEnhance", "PIL.ImageDraw",
-              "PIL.ImageFont"]
+              "updater", "version", "sprite", "outfit", "wardrobe", "popmenu", "pygame",
+              "PIL.ImageGrab", "PIL.ImageTk", "PIL.ImageChops", "PIL.ImageEnhance", "PIL.ImageDraw", "PIL.ImageFont"]
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
            "--name", "Clawd", "--icon", ico, "--add-data", f"{ico}{os.pathsep}.",
            "--distpath", os.path.join(HERE, "dist"), "--workpath", os.path.join(HERE, "build"),
@@ -52,6 +52,10 @@ def main():
         cmd += ["--exclude-module", m]
     for m in hidden:
         cmd += ["--hidden-import", m]
+    cmd += ["--collect-submodules", "games"]           # the LAN games are imported by name at runtime
+    sfx = os.path.join(HERE, "games", "sfx")
+    if os.path.isdir(sfx):
+        cmd += ["--add-data", f"{sfx}{os.pathsep}games/sfx"]
     cmd.append(os.path.join(HERE, "clawd.py"))
     print(" ".join(cmd))
     subprocess.check_call(cmd)

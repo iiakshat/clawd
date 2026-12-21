@@ -4,7 +4,7 @@ Clawd walks around your screen, sits on top of your windows, plays fetch and rea
 
 ## ⬇️ Download
 
-**[Download Clawd.exe](https://github.com/iiakshat/clawd/releases/latest/download/Clawd.exe)** (Windows 10/11, about 20 MB). There's nothing to install: double-click it.
+**[Download Clawd.exe](https://github.com/iiakshat/clawd/releases/latest/download/Clawd.exe)** (Windows 10/11, about 30 MB). There's nothing to install: double-click it.
 
 > Windows may say **"Windows protected your PC"**. It shows that for any new app that isn't from a big company. Click **More info**, then **Run anyway**.
 
@@ -32,19 +32,30 @@ Clawd walks around your screen, sits on top of your windows, plays fetch and rea
 
 **Friends:** invite Clawdia and Codex. They hang out, go on dates and fight.
 
+**Wardrobe:** right-click > **Dress me up...** Hair, caps and hats, moustaches and beards, glasses, earrings, bracelets, necklaces, clothes, shoes, capes and wings, each in any colour, plus his body colour. Clawdia and Codex get their own outfits. He wears it on the desktop and in the LAN games.
+
+**LAN party:** right-click > **Games > Play with friends** (or the tray icon). Everyone on the same Wi-Fi opens it. One person clicks **Host a room**, the rest see the room and click **Join** (or **Join by IP** if the office network hides it). Up to 10 players, with chat and a leaderboard for the night. Online rooms across different networks: coming soon.
+
+| Game | What it is |
+|---|---|
+| **Clawd Commandos** | A side-scrolling jetpack shooter on a map four screens wide. Guns all over the map, grenades, rockets, exploding barrels and blood. Free-for-all or Red vs Blue, plus optional bots. Every control can be remapped. |
+| **Who's the Bug?** | A hidden-traitor game in a huge office at night. The Team does tasks. The Bugs knife people, sneak through vents and sabotage the lights and servers. Report bodies, call meetings, chat and vote someone out of the window. |
+
+Game sound effects come from CC0 and CC-BY packs; the authors are credited in [games/sfx/CREDITS.txt](games/sfx/CREDITS.txt).
+
 **Quick links:** right-click > **Open > Edit links...** and add any website or app. Each one gets a voice command ("open <name>") and a Ctrl+Alt shortcut.
 
 ## Run from source
 
 ```
-pip install pillow
+pip install pillow pygame-ce
 pythonw clawd.py
 ```
 
 Optional extras for the source version: `pip install vosk sounddevice` plus a Vosk model in `%APPDATA%\Clawd\models` (better offline voice), and `pip install mediapipe opencv-python` (webcam hand control: pinch to grab him).
 
-Build the exe yourself: `pip install pyinstaller pillow` then `python build_exe.py` (output: `dist\Clawd.exe`).
+Build the exe yourself: `pip install pyinstaller pillow pygame-ce` then `python build_exe.py` (output: `dist\Clawd.exe`).
 
-Release a new version (for the repo owner): bump `VERSION` in `clawd.py`, then run `python publish_release.py "what changed"`. It builds the exe, pushes, creates the GitHub release `v<VERSION>` and uploads `Clawd.exe`. Everyone's copy picks it up within a few hours.
+Release a new version (for the repo owner): bump `VERSION` in `version.py`, then run `python publish_release.py "what changed"`. It builds the exe, pushes, creates the GitHub release `v<VERSION>` and uploads `Clawd.exe`. Everyone's copy picks it up within a few hours.
 
-Settings and logs live in `%APPDATA%\Clawd`.
+Try a game alone: `python -m games.dev commando --opt bots=4` (see `games/dev.py`). Settings and logs live in `%APPDATA%\Clawd`.
