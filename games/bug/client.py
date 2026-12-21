@@ -1246,7 +1246,7 @@ class Client(GameClient):
             for (when, (pid, text, g)) in reversed(self.gchat_log):
                 if self.now - when > 12:
                     continue
-                ui.text(surf, f"{self.name(pid)}: {text}", (22, yy), 16, (190, 205, 255), shadow=True)
+                ui.text(surf, f"{self.name(pid)}: {text}", (22, yy), 16, (190, 205, 255), shadow=True, max_w=560)
                 yy -= 22
             if self.gchat.focus:
                 self.gchat.draw(surf, 1 / 60)

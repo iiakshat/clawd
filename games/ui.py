@@ -22,6 +22,7 @@ _fonts = {}
 def reset():
     """Forget cached fonts (call after pygame.init when the window is reopened in the same process)."""
     _fonts.clear()
+    _measure.clear()
 
 
 def font(size, bold=False):
@@ -41,8 +42,92 @@ def font(size, bold=False):
     return f
 
 
-def text(surf, s, pos, size=20, color=FG, bold=False, anchor="topleft", shadow=False, alpha=None):
-    """Draw text; anchor is a pygame.Rect attribute name ("center", "midtop", "topright"...). Returns the rect."""
+_measure = {}
+ELLIPSIS = "\u2026"
+
+
+def width(s, size, bold=False):
+    return font(size, bold).size(str(s))[0]
+
+
+def fit(s, size, max_w, bold=False):
+    """The text, cut with an ellipsis if it's wider than max_w pixels."""
+    s = str(s)
+    key = ("fit", s, size, max_w, bold)
+    hit = _measure.get(key)
+    if hit is not None:
+        return hit
+    f = font(size, bold)
+    out = s
+    if f.size(s)[0] > max_w:
+        lo, hi = 0, len(s)                      # longest prefix that fits with the ellipsis
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if f.size(s[:mid].rstrip() + ELLIPSIS)[0] <= max_w:
+                lo = mid
+            else:
+                hi = mid - 1
+        out = s[:lo].rstrip() + ELLIPSIS
+    if len(_measure) > 4000:
+        _measure.clear()
+    _measure[key] = out
+    return out
+
+
+def fit_size(s, size, max_w, bold=False, smallest=12):
+    """The biggest font size (down to smallest) at which the text fits max_w."""
+    while size > smallest and width(s, size, bold) > max_w:
+        size -= 1
+    return size
+
+
+def wrap(s, size, max_w, bold=False):
+    """Split text into lines no wider than max_w (whole words; a too-long word is cut). Keeps newlines."""
+    key = ("wrap", str(s), size, max_w, bold)
+    hit = _measure.get(key)
+    if hit is not None:
+        return hit
+    f = font(size, bold)
+    lines = []
+    for para in str(s).split("\n"):
+        cur = ""
+        for word in para.split(" "):
+            test = word if not cur else cur + " " + word
+            if f.size(test)[0] <= max_w:
+                cur = test
+                continue
+            if cur:
+                lines.append(cur)
+            cur = word if f.size(word)[0] <= max_w else fit(word, size, max_w, bold)
+        lines.append(cur)
+    if len(_measure) > 4000:
+        _measure.clear()
+    _measure[key] = lines
+    return lines
+
+
+def para(surf, s, pos, max_w, size=16, color=None, bold=False, line_h=None, max_lines=None, align="left"):
+    """Draw wrapped text starting at pos (top-left; align "center" makes pos the top-centre).
+    With max_lines the last shown line ends in an ellipsis if text was cut. Returns the y below the last line."""
+    color = FG if color is None else color
+    line_h = line_h or int(size * 1.3)
+    lines = wrap(s, size, max_w, bold)
+    if max_lines is not None and len(lines) > max_lines:
+        lines = lines[:max_lines]
+        if lines:
+            lines[-1] = fit(lines[-1] + ELLIPSIS * 2, size, max_w, bold) if lines[-1] else ELLIPSIS
+    x, y = pos
+    for ln in lines:
+        text(surf, ln, (x, y), size, color, bold, anchor="midtop" if align == "center" else "topleft")
+        y += line_h
+    return y
+
+
+def text(surf, s, pos, size=20, color=FG, bold=False, anchor="topleft", shadow=False, alpha=None, max_w=None):
+    """Draw text; anchor is a pygame.Rect attribute name ("center", "midtop", "topright"...). Returns the rect.
+    max_w: cut the text with an ellipsis so it's never wider than that."""
+    if max_w is not None:
+        s = fit(s, size, max_w, bold)
     f = font(size, bold)
     img = f.render(str(s), True, color)
     if alpha is not None:
@@ -83,7 +168,8 @@ class Button:
         else:
             col, fg = (CARD_HI if self.hover else CARD), FG
         pygame.draw.rect(surf, col, self.rect, border_radius=10)
-        text(surf, self.label, self.rect.center, self.size, fg, bold=True, anchor="center")
+        size = fit_size(self.label, self.size, self.rect.w - 16, True, max(11, self.size - 5))
+        text(surf, self.label, self.rect.center, size, fg, bold=True, anchor="center", max_w=self.rect.w - 12)
 
     def event(self, ev, audio=None):
         if ev.type == pygame.MOUSEMOTION:
@@ -122,7 +208,17 @@ class TextInput:
         pygame.draw.rect(surf, CARD_HI if self.focus else CARD, self.rect, border_radius=10)
         if self.focus:
             pygame.draw.rect(surf, ACCENT, self.rect, 2, border_radius=10)
-        shown = self.value or self.placeholder
+        room = self.rect.w - 30
+        if self.value:
+            shown = self.value
+            if width(shown, self.size) > room:       # typing past the edge: show the end, like a normal text box
+                f = font(self.size)
+                cut = 0
+                while cut < len(shown) and f.size(ELLIPSIS + shown[cut:])[0] > room:
+                    cut += 1
+                shown = ELLIPSIS + shown[cut:]
+        else:
+            shown = fit(self.placeholder, self.size, room)
         r = text(surf, shown, (self.rect.x + 14, self.rect.centery), self.size, FG if self.value else MUTED,
                  anchor="midleft")
         if self.focus and int(self.blink * 2) % 2 == 0:

@@ -175,17 +175,17 @@ class Home(Scene):
         if not rooms:
             dots = "." * (1 + int(self.t * 2) % 3)
             ui.text(surf, "Looking for rooms" + dots, (490, 240), 21, ui.MUTED)
-            ui.text(surf, "No rooms yet: host one, or ask the host for their IP and use Join by IP.", (490, 276),
-                    17, ui.MUTED)
+            ui.para(surf, "No rooms yet: host one, or ask the host for their IP and use Join by IP.", (490, 276),
+                    W - 510 - 60, 17, ui.MUTED)
         for i, card in enumerate(rooms[:6]):
             y = 180 + i * 84 + 4
             r = pygame.Rect(480, y, W - 550, 72)
             ui.panel(surf, r, ui.CARD, 12)
             meta = games.meta(card.get("game", ""))
-            ui.text(surf, card.get("name", "Room"), (500, y + 10), 22, ui.FG, bold=True)
+            ui.text(surf, card.get("name", "Room"), (500, y + 10), 22, ui.FG, bold=True, max_w=W - 230 - 500)
             sub = f"{meta.get('name', card.get('game'))}  ·  {card.get('players', 0)}/{card.get('max', 10)} players"
             sub += "  ·  playing now" if card.get("playing") else "  ·  in the lobby"
-            ui.text(surf, sub, (500, y + 42), 16, ui.MUTED)
+            ui.text(surf, sub, (500, y + 42), 16, ui.MUTED, max_w=W - 230 - 500)
         for b in self.room_btns:
             b.draw(surf)
         # online: coming soon
@@ -250,13 +250,15 @@ class Lobby(Scene):
         # options (host: click to cycle)
         meta = games.meta(room.get("game", "commando"))
         opts = room.get("opts", {})
-        for i, o in enumerate(meta.get("options", [])):
+        options = meta.get("options", [])
+        step = max(24, min(33, (H - 96 - 334) // max(1, len(options))))
+        for i, o in enumerate(options):
             choices = o["choices"]
             cur = opts.get(o["key"], o["default"])
             idx = next((j for j, c in enumerate(choices) if c[0] == cur), 0)
             label = dict((c[0], c[1]) for c in choices).get(cur, str(cur))
             nxt = choices[(idx + 1) % len(choices)][0]
-            btn = ui.Button((230, 334 + i * 33, 190, 29), label,
+            btn = ui.Button((230, 334 + i * step, 190, step - 4), label,
                             (lambda k=o["key"], v=nxt: app.send({"t": "opt", "key": k, "value": v})) if host else None,
                             size=15, enabled=True)
             btn.opt_label = o["label"]
@@ -309,14 +311,17 @@ class Lobby(Scene):
 
     def draw(self, surf, dt):
         app, room = self.app, self.room
-        ui.text(surf, room.get("name", "Room"), (40, 26), 34, ui.FG, bold=True)
+        ui.text(surf, room.get("name", "Room"), (40, 26), 34, ui.FG, bold=True, max_w=560)
         hostp = next((p for p in room.get("players", []) if p["pid"] == room.get("host")), None)
-        sub = f"Host: {hostp['name']}" if hostp else ""
+        if hostp:
+            ui.text(surf, f"Host: {hostp['name']}", (42, 72), 17, ui.MUTED, max_w=380)
         if room.get("ip"):
-            sub += f"   ·   friends can join by IP: {room['ip']}" + (f":{room['port']}" if room.get("port") != net.GAME_PORT else "")
-        ui.text(surf, sub, (42, 72), 17, ui.MUTED)
+            ip = room["ip"] + (f":{room['port']}" if room.get("port") != net.GAME_PORT else "")
+            r = ui.text(surf, ip, (W - 194, 45), 20, ui.FG, bold=True, anchor="midright")
+            ui.text(surf, "Friends can join by IP", (r.x - 12, 45), 15, ui.MUTED, anchor="midright")
         if room.get("playing"):
-            ui.text(surf, "A game is running: you'll join the next round.", (W - 200, 45), 16, ui.GOLD, anchor="midright")
+            ui.text(surf, "A game is running: you'll join the next round.", (W // 2, H - 96), 16, ui.GOLD,
+                    anchor="midbottom", max_w=420)
         host = self.is_host()
         # game cards
         for b in self.buttons:
@@ -327,16 +332,18 @@ class Lobby(Scene):
             chosen = room.get("game") == gid
             ui.panel(surf, b.rect, ui.CARD_HI if (b.hover and host) else ui.CARD, 14,
                      border=ui.ACCENT if chosen else None)
-            ui.text(surf, meta.get("name", gid), (b.rect.x + 18, b.rect.y + 14), 24, ui.FG if chosen else ui.MUTED,
-                    bold=True)
-            ui.text(surf, meta.get("tagline", ""), (b.rect.x + 18, b.rect.y + 46), 15, ui.MUTED)
-            ui.text(surf, f"{meta.get('min_players', 1)}-{meta.get('max_players', 10)} players", (b.rect.x + 362, b.rect.y + 16),
-                    14, ui.MUTED, anchor="topright")
+            count = ui.text(surf, f"{meta.get('min_players', 1)}-{meta.get('max_players', 10)} players",
+                            (b.rect.right - 16, b.rect.y + 16), 14, ui.MUTED, anchor="topright")
+            ui.text(surf, meta.get("name", gid), (b.rect.x + 18, b.rect.y + 12), 24, ui.FG if chosen else ui.MUTED,
+                    bold=True, max_w=count.x - b.rect.x - 30)
+            ui.para(surf, meta.get("tagline", ""), (b.rect.x + 18, b.rect.y + 44), b.rect.w - 34, 14, ui.MUTED,
+                    line_h=17, max_lines=2)
         meta = games.meta(room.get("game", "commando"))
         ui.text(surf, "Options" + ("" if host else "  (the host picks)"), (40, 306), 17, ui.MUTED)
         for b in self.buttons:
             if hasattr(b, "opt_label"):
-                ui.text(surf, b.opt_label, (44, b.rect.centery), 16, ui.FG, anchor="midleft")
+                size = ui.fit_size(b.opt_label, 16, 178, smallest=13)
+                ui.text(surf, b.opt_label, (44, b.rect.centery), size, ui.FG, anchor="midleft", max_w=178)
                 b.draw(surf)
         # players
         players = room.get("players", [])
@@ -349,7 +356,7 @@ class Lobby(Scene):
             pose = "happy" if p.get("ready") or p["pid"] == room.get("host") else ("blink" if (self.t + i) % 3.3 < 0.12 else "idle")
             img, (ax, ay) = avatar.frame(p.get("outfit"), pose, S=3)
             surf.blit(img, (x + 49 - ax, y + 82 - ay))
-            ui.text(surf, p["name"][:11], (x + 49, y + 88), 15, ui.FG, bold=True, anchor="midtop")
+            ui.text(surf, p["name"], (x + 49, y + 88), 15, ui.FG, bold=True, anchor="midtop", max_w=88)
             if p["pid"] == room.get("host"):
                 tag, col = "HOST", ui.GOLD
             elif p.get("ready"):
@@ -357,31 +364,56 @@ class Lobby(Scene):
             else:
                 tag, col = "not ready", ui.MUTED
             ui.text(surf, tag, (x + 49, y + 108), 12, col, bold=True, anchor="midtop")
-        # right column: leaderboard + help + chat
-        rx = W - 400
-        ui.panel(surf, (rx, 84, 380, 190))
-        ui.text(surf, "Tonight's leaderboard", (rx + 20, 96), 19, ui.FG, bold=True)
-        rows = [r for r in room.get("session", []) if r.get("games")]
+        # right column: leaderboard, how to play, chat. Everything wraps inside the 380 px column.
+        rx, cw = W - 400, 380
+        tw = cw - 40                          # text width inside a panel
+        y = 84
+        rows = [r for r in room.get("session", []) if r.get("games")][:5]
+        lb_h = 52 + 26 * len(rows) if rows else 78
+        ui.panel(surf, (rx, y, cw, lb_h))
+        ui.text(surf, "Tonight's leaderboard", (rx + 20, y + 12), 19, ui.FG, bold=True)
         if not rows:
-            ui.text(surf, "Play a game to get on the board.", (rx + 20, 130), 15, ui.MUTED)
-        for i, r in enumerate(rows[:5]):
-            y = 128 + i * 28
-            ui.text(surf, f"{i + 1}. {r['name']}", (rx + 20, y), 17, ui.GOLD if i == 0 else ui.FG)
-            ui.text(surf, f"{r['points']} pts  ·  {r['wins']} wins", (rx + 360, y), 15, ui.MUTED, anchor="topright")
-        ui.panel(surf, (rx, 286, 380, H - 286 - 132))
-        y = 298
-        for line in meta.get("help", [])[:4]:
-            ui.text(surf, line, (rx + 20, y), 14, ui.MUTED)
-            y += 20
+            ui.text(surf, "Play a game to get on the board.", (rx + 20, y + 44), 15, ui.MUTED, max_w=tw)
+        for i, r in enumerate(rows):
+            ry = y + 44 + i * 26
+            pts = ui.text(surf, f"{r['points']} pts  ·  {r['wins']} wins", (rx + cw - 20, ry), 15, ui.MUTED,
+                          anchor="topright")
+            ui.text(surf, f"{i + 1}. {r['name']}", (rx + 20, ry), 17, ui.GOLD if i == 0 else ui.FG,
+                    max_w=pts.x - rx - 32)
+        y += lb_h + 12
+        bottom = H - 132                      # the chat box sits below this
+        help_lines = []
+        for item in meta.get("help", []):
+            help_lines.append(ui.wrap(item, 14, tw - 14))
+        need = 40 + sum(len(w) * 18 + 6 for w in help_lines)
+        help_h = min(need, bottom - y - 140)  # keep at least ~5 chat lines
+        if help_lines:
+            ui.panel(surf, (rx, y, cw, help_h))
+            ui.text(surf, "How to play", (rx + 20, y + 10), 17, ui.FG, bold=True)
+            hy, stop = y + 36, y + help_h - 18
+            for w in help_lines:
+                for j, ln in enumerate(w):
+                    if hy > stop:
+                        break
+                    if j == 0:
+                        pygame.draw.circle(surf, ui.ACCENT, (rx + 24, hy + 9), 2)
+                    ui.text(surf, ln, (rx + 34, hy), 14, ui.MUTED)
+                    hy += 18
+                hy += 6
+            y += help_h + 12
+        ui.panel(surf, (rx, y, cw, bottom - y))
         chat = room.get("chat", [])
-        y = H - 150
-        for c in reversed(chat[-(9 - min(4, len(meta.get("help", [])))):]):
-            if y < 300 + 20 * min(4, len(meta.get("help", []))):
-                break
+        if not chat:
+            ui.text(surf, "Chat: press Enter to say hi.", (rx + 20, y + 12), 15, ui.MUTED, max_w=tw)
+        cy, top = bottom - 10, y + 8
+        for c in reversed(chat[-30:]):
             who = c.get("from")
-            line = f"{who}: {c['text']}" if who else c["text"]
-            ui.text(surf, line[:52], (rx + 20, y), 15, ui.FG if who else ui.MUTED)
-            y -= 22
+            lines = ui.wrap(f"{who}: {c['text']}" if who else c["text"], 15, tw)
+            if cy - 20 * len(lines) < top:
+                break
+            cy -= 20 * len(lines)
+            for j, ln in enumerate(lines):
+                ui.text(surf, ln, (rx + 20, cy + j * 20), 15, ui.FG if who else ui.MUTED)
         self.chat.draw(surf, dt)
         for b in self.buttons:
             if getattr(b, "gid", None) is None and not hasattr(b, "opt_label"):
@@ -481,15 +513,16 @@ class Results(Scene):
         for x, y, _vx, _vy, col, ph in self.confetti:
             if 0 <= y <= H:
                 pygame.draw.rect(surf, col, (x, y, 6, 4 + 3 * abs(math.sin(ph))))
-        ui.text(surf, r.get("title", "Results"), (W // 2, 70), 40, ui.FG, bold=True, anchor="center")
+        ui.text(surf, r.get("title", "Results"), (W // 2, 70), 40, ui.FG, bold=True, anchor="center", max_w=W - 80)
         ui.text(surf, r.get("winner", ""), (W // 2, 120), 26, ui.GOLD if self.won else ui.ACCENT, bold=True,
-                anchor="center")
+                anchor="center", max_w=W - 80)
         cols = r.get("columns", [])
         x0, y0 = 220, 180
-        colx = [x0 + 330 + i * (500 // max(1, len(cols))) for i in range(len(cols))]
+        colw = 500 // max(1, len(cols))
+        colx = [x0 + 330 + i * colw for i in range(len(cols))]
         ui.text(surf, "Player", (x0, y0), 16, ui.MUTED)
         for c, x in zip(cols, colx):
-            ui.text(surf, c, (x, y0), 16, ui.MUTED, anchor="midtop")
+            ui.text(surf, c, (x, y0), 16, ui.MUTED, anchor="midtop", max_w=colw - 8)
         me = self.app.client.pid if self.app.client else None
         for i, row in enumerate(r.get("rows", [])[:12]):
             y = y0 + 32 + i * 36
@@ -500,9 +533,10 @@ class Results(Scene):
             if row.get("pid") == me and me is not None:
                 pygame.draw.rect(surf, ui.CARD_HI, rect, border_radius=8)
             name = f"{i + 1}. {row.get('name', '?')}" + ("  (bot)" if row.get("bot") else "")
-            ui.text(surf, name, (x0, y), 20, ui.GOLD if row.get("winner") else ui.FG, bold=bool(row.get("winner")))
+            ui.text(surf, name, (x0, y), 20, ui.GOLD if row.get("winner") else ui.FG, bold=bool(row.get("winner")),
+                    max_w=(colx[0] - x0 - 60) if colx else 820)
             for v, x in zip(row.get("values", []), colx):
-                ui.text(surf, v, (x, y), 20, ui.FG, anchor="midtop")
+                ui.text(surf, v, (x, y), 20, ui.FG, anchor="midtop", max_w=colw)
         for b in self.buttons:
             b.draw(surf)
 
@@ -527,22 +561,32 @@ class ControlsScene(Scene):
             b.append(btn)
         b.append(ui.Button((W - 260, 30, 220, 44), "Reset to defaults", self.reset, size=18))
         c = self.ctl()
+        rh = self.row_h()
         for i, (action, label) in enumerate(c.actions):
-            y = 110 + i * 42 - self.scroll
-            if y < 96 or y > H - 120:
+            y = self.TOP + i * rh - self.scroll
+            if y < self.TOP - 2 or y + rh > self.BOTTOM + 2:
                 continue
             for slot in (0, 1):
                 bs = c.binds.get(action, [])
                 cur = bs[slot] if slot < len(bs) else ""
                 txt = "press a key..." if self.waiting == (action, slot) else (pretty(cur) if cur else "+")
-                b.append(ui.Button((560 + slot * 250, y, 230, 36), txt, lambda a=action, s=slot: self.wait(a, s),
-                                   size=16, accent=self.waiting == (action, slot)))
+                b.append(ui.Button((560 + slot * 250, y, 230, rh - 6), txt, lambda a=action, s=slot: self.wait(a, s),
+                                   size=16 if rh >= 36 else 15, accent=self.waiting == (action, slot)))
         vol = self.app.audio.volume
         b.append(ui.Button((560, H - 80, 60, 44), "-", lambda: self.volume(-0.1), size=22))
         b.append(ui.Button((780, H - 80, 60, 44), "+", lambda: self.volume(0.1), size=22))
         self.vol_label = f"Volume {int(round(vol * 100))}%"
         self.buttons = b
         ui.sync_hover(b)
+
+    TOP, BOTTOM = 108, H - 96               # the list of actions lives between these
+
+    def row_h(self):
+        n = max(1, len(self.ctl().actions))
+        return max(32, min(42, (self.BOTTOM - self.TOP) // n))
+
+    def max_scroll(self):
+        return max(0, len(self.ctl().actions) * self.row_h() - (self.BOTTOM - self.TOP))
 
     def switch(self, gid):
         self.gid = gid
@@ -596,8 +640,7 @@ class ControlsScene(Scene):
             self.app.pop()
             return True
         if ev.type == pygame.MOUSEWHEEL and not self.waiting:
-            n = len(self.ctl().actions)
-            self.scroll = max(0, min(max(0, n * 42 - (H - 240)), self.scroll - ev.y * 42))
+            self.scroll = max(0, min(self.max_scroll(), self.scroll - ev.y * self.row_h()))
             self.build()
             return True
         return super().event(ev)
@@ -605,12 +648,24 @@ class ControlsScene(Scene):
     def draw(self, surf, dt):
         c = self.ctl()
         ui.text(surf, "Click a box, then press the key or mouse button you want. Backspace clears, Esc cancels.",
-                (W // 2, 92), 16, ui.MUTED, anchor="center")
+                (W // 2, 90), 16, ui.MUTED, anchor="center", max_w=W - 80)
+        rh = self.row_h()
         for i, (action, label) in enumerate(c.actions):
-            y = 110 + i * 42 - self.scroll
-            if y < 96 or y > H - 120:
+            y = self.TOP + i * rh - self.scroll
+            if y < self.TOP - 2 or y + rh > self.BOTTOM + 2:
                 continue
-            ui.text(surf, label, (180, y + 18), 19, ui.FG, anchor="midleft")
+            size = ui.fit_size(label, 19 if rh >= 36 else 17, 360, smallest=14)
+            ui.text(surf, label, (180, y + (rh - 6) // 2), size, ui.FG, anchor="midleft", max_w=360)
+        top = self.max_scroll()
+        if top:                                   # scroll bar + hint, so nobody misses the hidden rows
+            track = pygame.Rect(1064, self.TOP, 6, self.BOTTOM - self.TOP)
+            pygame.draw.rect(surf, ui.CARD, track, border_radius=3)
+            frac = (self.BOTTOM - self.TOP) / (self.BOTTOM - self.TOP + top)
+            hh = max(30, int(track.h * frac))
+            hy = track.y + int((track.h - hh) * self.scroll / top)
+            pygame.draw.rect(surf, ui.MUTED, (track.x, hy, track.w, hh), border_radius=3)
+            if self.scroll < top:
+                ui.text(surf, "scroll for more", (180, self.BOTTOM + 2), 14, ui.MUTED)
         for b in self.buttons:
             b.draw(surf)
         ui.text(surf, self.vol_label, (700, H - 58), 19, ui.FG, anchor="center")
@@ -881,8 +936,8 @@ class App:
             if time.monotonic() > until:
                 self.toast = None
             else:
-                f = ui.font(19, True)
-                w = f.size(msg)[0] + 48
+                msg = ui.fit(msg, 19, W - 160, True)
+                w = ui.width(msg, 19, True) + 48
                 r = pygame.Rect(W // 2 - w // 2, H - 140, w, 46)
                 pygame.draw.rect(self.screen, ui.BAD if bad else ui.GOOD, r, border_radius=12)
                 ui.text(self.screen, msg, r.center, 19, (255, 255, 255), bold=True, anchor="center")
