@@ -39,6 +39,14 @@ DRESS HIM UP
   Right-click Clawd > Dress me up...  (or tray icon > Dress me up)
   Hair, hats, moustaches, glasses, earrings, bracelets, clothes, shoes, capes, colours.
 
+FESTIVALS
+  On Christmas, New Year, Diwali, Holi, Eid, Rakhi, Halloween and more, Clawd dresses up by himself
+  and the bottom of the screen turns festive, all day.
+  Right-click Clawd > Festivals:
+    Play the story / Preview - a little story with Clawdia (and Codex ruins it). Only when you click.
+    Every festival - play or preview any festival's story, any day.
+    Add a festival to today - celebrate any festival today, even on a normal day.
+
 LAN PARTY GAMES  (right-click > Games > Play with friends)
   Everyone on the same Wi-Fi opens it. One person clicks "Host a room", the others click Join.
   Office Wi-Fi hides the room? Use "Join by IP" with the IP shown at the top of the host's lobby.

@@ -33,7 +33,8 @@ SLOTS = {
         ("none", "None"), ("cap", "Cap"), ("backcap", "Cap (backwards)"), ("beanie", "Beanie"),
         ("tophat", "Top hat"), ("cowboy", "Cowboy hat"), ("crown", "Crown"), ("party", "Party hat"),
         ("chef", "Chef hat"), ("hardhat", "Hard hat"), ("beret", "Beret"), ("headphones", "Headphones"),
-        ("catears", "Cat ears"), ("bunny", "Bunny ears"), ("halo", "Halo"), ("horns", "Devil horns")]),
+        ("catears", "Cat ears"), ("bunny", "Bunny ears"), ("halo", "Halo"), ("horns", "Devil horns"),
+        ("santa", "Santa hat"), ("turban", "Turban"), ("topi", "Gandhi cap")]),
     "face": ("Moustache & beard", "#3b2a20", [
         ("none", "None"), ("classic", "Classic"), ("handlebar", "Handlebar"), ("pencil", "Pencil"),
         ("walrus", "Walrus"), ("chevron", "Chevron"), ("goatee", "Goatee"), ("beard", "Full beard")]),
@@ -65,7 +66,8 @@ SLOTS = {
 # better first colours for some items (used when you pick the item and haven't chosen a colour)
 ITEM_COLORS = {"tophat": "#2b2b30", "cowboy": "#8a5a32", "crown": "#f2c14e", "chef": "#f7f4ef",
                "hardhat": "#f2c84b", "beret": "#2a3f73", "headphones": "#4a4d55", "catears": "#3b2a20",
-               "bunny": "#f7f4ef", "halo": "#f2c14e", "horns": "#d9483b", "party": "#9b6ee0",
+               "bunny": "#f7f4ef", "halo": "#f2c14e", "santa": "#d9483b", "turban": "#ff8a3d", "topi": "#f7f4ef",
+               "horns": "#d9483b", "party": "#9b6ee0",
                "shades": "#1e1915", "hearts": "#ff6fa5", "visor": "#3fc7e0", "monocle": "#f2c14e",
                "pearls": "#f7f4ef", "gloves": "#f7f4ef", "watch": "#d0d5dc", "suit": "#3a3d46",
                "overalls": "#3f6fb5", "dress": "#f28fb8", "kurta": "#f2c84b", "hawaiian": "#3fb8a6",
@@ -75,7 +77,8 @@ ITEM_COLORS = {"tophat": "#2b2b30", "cowboy": "#8a5a32", "crown": "#f2c14e", "ch
 # (tab label, slots on that tab). "body" is the colour tab.
 TABS = [("Colour", ["body"]), ("Hair", ["hair"]), ("Hats", ["hat"]), ("Face", ["face", "glasses"]),
         ("Jewellery", ["earrings", "bracelets", "chain"]), ("Clothes", ["top", "neck", "shoes", "back"])]
-COVERING_HATS = {"cap", "backcap", "beanie", "tophat", "cowboy", "crown", "party", "chef", "hardhat", "beret"}
+COVERING_HATS = {"cap", "backcap", "beanie", "tophat", "cowboy", "crown", "party", "chef", "hardhat", "beret", "santa",
+                 "turban", "topi"}
 SLEEVES = {"tee", "striped", "hoodie", "suit", "kurta", "hawaiian", "labcoat", "sweater"}
 
 
@@ -409,6 +412,9 @@ class Dresser:
                        "...#....#..."], C0, top - 6),
             "halo": (["...######...", "..#......#..", "...######..."], C0, top - 5),
             "horns": ([".#........#.", ".##......##.", "..##....##.."], C0, top - 3),
+            "santa": ([".........ww.", "......###w..", "....#####...", "..########..", "wwwwwwwwwwww"], C0, top - 4),
+            "turban": (["....####....", "..##d#####..", ".####d#####.", "############", "dddddddddddd"], C0, top - 4),
+            "topi": (["..########..", ".##########.", "dddddddddddd"], C0, top - 2),
         }
         h = self.item("hat")
         if h in hats or h == "backcap":

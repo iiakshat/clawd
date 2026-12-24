@@ -2,6 +2,7 @@
 
 Run:    pythonw clawd.py          (no console)   or   python clawd.py      (or the built Clawd.exe)
 Menu:   right-click Clawd (play) or the tray icon (settings, hide/show, quit - tray.py)
+Festivals: festival.py dresses everyone and decorates the bottom of the screen on festival days (FestScene).
 Clicks: 1 = tap, 2 = listen for a voice command (see voice.py), 3 = open your quick link, 4+ = tickle
 Keys:   Ctrl+Alt+1..9 open quick links 1..9 (right-click > Open > Edit links...)
 Needs:  sensors.py, voice.py, sounds.py, toys.py, linkedit.py, hotkeys.py next to this file. Standard library
@@ -12,6 +13,7 @@ Things to try: drag & throw it (3x!), rub the cursor over it, open VS Code, play
 leave the PC idle for 90 s.
 """
 import ctypes
+import datetime
 import json
 import math
 import os
@@ -47,6 +49,7 @@ DEBUG = bool(os.environ.get("CLAWD_DEBUG"))
 
 # ---------------------------------------------------------------- look & feel
 
+import festival
 import outfit
 import popmenu
 import sprite
@@ -328,7 +331,7 @@ class Clawd:
 
     def __init__(self, world, kind="clawd"):
         self.world, self.kind = world, kind
-        self.outfit = outfit.clean(world.cfg.get("outfits", {}).get(kind))   # wardrobe (outfit.py)
+        self.outfit = world.outfit_for(kind)       # wardrobe (outfit.py) + festival pieces (festival.py)
         self.pal = sprite.palette(kind, self.outfit)
         self.name = self.pal["name"]
         self.main = kind == "clawd" and not any(p.main for p in world.pets)
@@ -2215,6 +2218,7 @@ class Clawd:
         m.add_separator()
         m.add_command(label="Dress me up...", command=lambda: self.world.open_wardrobe(self.kind), icon="✂",
                       accelerator="wardrobe")
+        self.world.add_fest_menu(m)
         toy_menu = popmenu.Menu(m)
         for kind, (role, _grid, label) in toys.KINDS.items():
             toy_menu.add_command(label=label, command=lambda k=kind: self.start_toy_game(k))
@@ -3146,6 +3150,7 @@ class Scene:
 
     def __init__(self, world, kind, a, b, forced=False):
         self.world, self.kind, self.a, self.b, self.forced = world, kind, a, b, forced
+        self.cast = [a, b]               # everyone under the script's control (a third pet can join())
         self.pp = {a: {}, b: {}}
         self.flags = set()
         self.t = self.wait = 0.0
@@ -3161,8 +3166,7 @@ class Scene:
     def update(self, dt):
         if self.done:
             return False
-        a, b = self.a, self.b
-        if a.dead or b.dead or a.scene is not self or b.scene is not self:
+        if any(p.dead or p.scene is not self for p in self.cast):
             self.abort()
             return False
         self.t += dt
@@ -3184,7 +3188,7 @@ class Scene:
 
     def release(self):
         self.done = True
-        for p in (self.a, self.b):
+        for p in self.cast:
             p.hp = None
             if p.scene is self:
                 p.scene = None
@@ -3197,11 +3201,13 @@ class Scene:
             if p.mode == "carried":
                 p.carrier = None
                 p.fall()
+            elif p.mode == "perch" and not p.dead:   # was sitting on a scene prop
+                p.fall()
             p.vx = 0.0 if p.mode == "ground" else p.vx
 
     def end(self):
         self.release()
-        for p in (self.a, self.b):
+        for p in self.cast:
             if not p.dead and p.act == "duo":
                 name, dur = self.nexts.get(p, ("idle", random.uniform(1.5, 3)))
                 p.start(name, dur)
@@ -3210,7 +3216,7 @@ class Scene:
         if self.done:
             return
         self.release()
-        for p in (self.a, self.b):
+        for p in self.cast:
             if not p.dead and p.act == "duo":
                 p.start("idle", 2)
 
@@ -3231,6 +3237,9 @@ class Scene:
         a, b = self.a, self.b
         a.face = 1 if b.x >= a.x else -1
         b.face = -a.face
+
+    def partner(self, p):
+        return self.b if p is self.a else self.a
 
     def same_level(self):
         a, b = self.a, self.b
@@ -3265,12 +3274,12 @@ class Scene:
         anim = kw.pop("anim", None)
         t, S = self.t, p.S
         f = int(t / 0.18) % 2
-        partner = self.b if p is self.a else self.a
-        toward = 1 if partner.x >= p.x else -1
+        partner = self.partner(p)
+        toward = (1 if partner.x >= p.x else -1) if partner else p.face
         if kw.get("look") == "user":     # fourth-wall moment: look at the human (cursor)
             kw["look"] = None
         else:                            # otherwise eyes stay on the other pet
-            dy = partner.y - p.y
+            dy = partner.y - p.y if partner else 0
             kw.setdefault("look", (toward, -1 if dy < -40 else (1 if dy > 40 else 0)))
         if abs(p.vx) > 1:
             kw.setdefault("legs", p.walk_legs())
@@ -3743,6 +3752,755 @@ class Scene:
         self.nexts = {a: ("idle", 2), b: ("idle", 2)}
 
 
+class FestScene(Scene):
+    """A festival story (festival.STORIES) in three acts: Clawd alone does something silly ("solo"), Clawdia joins
+    for something sweet ("duo"), then Codex shows up, pranks them and gets it back ("codex"). Christmas and New Year
+    have their own duo / codex scripts (snowman, bench). tour=True (a preview from the Festivals window): Clawd
+    tells you what comes next between the acts. Pets that weren't out are invited for their act and go home after.
+    Props and things in the air are drawn by the World's festival backdrop (when it's off the pets still act)."""
+
+    ACTS = ("solo", "duo", "codex")
+
+    def __init__(self, world, ev, a, acts=ACTS, tour=False):
+        self.world, self.ev, self.a, self.b, self.c = world, ev, a, None, None
+        self.kind, self.forced, self.acts, self.tour = "story", True, tuple(acts), tour
+        self.story = festival.story(ev)
+        self.cast, self.pp = [a], {a: {}}
+        self.flags, self.nexts, self.guests, self.props = set(), {}, set(), []
+        self.t = self.wait = 0.0
+        self.done = self.started = False
+        self.x = a.x
+        self.snow = self.bench = None
+        a.scene = None
+        a.start("duo")
+        a.scene = self
+        self.gen = self.script_story()
+
+    def partner(self, p):
+        return (self.b or self.c) if p is self.a else self.a
+
+    # -- helpers
+    def bd(self):
+        return self.world.fest_backdrop()
+
+    def floor(self):
+        return sensors.work_area(self.a.x, self.a.y - 5)[3]
+
+    def spot(self, x, margin=24):
+        lo, hi = self.a.bounds()
+        return min(max(x, lo + margin * self.a.S), hi - margin * self.a.S)
+
+    def prop(self, kind, x, **kw):
+        bd = self.bd()
+        if not bd or not kind:
+            return None
+        pid = bd.prop(kind, x, **kw)
+        self.props.append(pid)
+        return pid
+
+    def move_prop(self, pid, **kw):
+        bd = self.bd()
+        if bd and pid:
+            bd.set_prop(pid, **kw)
+
+    def drop(self, pid):
+        bd = self.bd()
+        if bd and pid:
+            bd.drop(pid)
+
+    def ground(self, *pets, timeout=6):
+        yield from self.until(lambda: all(p.mode == "ground" for p in pets if p), timeout)
+
+    def arm(self, p, h):
+        """The arm on the side p is facing, raised to h (0..5, or "out")."""
+        return {"ra" if p.face > 0 else "la": h}
+
+    def join(self, kind, x):
+        """Bring a pet into the story next to x (it falls in if it isn't out yet). Returns it, or None if busy."""
+        w = self.world
+        p = w.pet(kind)
+        fy = self.floor()
+        if not p:
+            p = w.add_pet(kind)
+            self.guests.add(p)
+            p.x, p.y, p.vx, p.vy = float(x), float(fy - 600), 0.0, 0.0     # drop in right here
+        yield from self.until(lambda: p.dead or p.mode == "ground" and not p.press, 8)
+        if p.dead or p.mode != "ground" or p.press or p.scene or p.act == "duo":
+            return None
+        p.start("duo")
+        p.scene = self
+        self.cast.append(p)
+        self.pp[p] = {}
+        if p.surface or abs(p.y - fy) > 4:              # up on a window: hop down next to Clawd
+            p.mode, p.surface, p.thrown = "air", None, False
+            p.x, p.y, p.vx, p.vy = float(x), float(fy - 500), 0.0, 0.0
+            yield from self.ground(p, timeout=5)
+        else:
+            yield from self.walk_to([(p, x)], 1.7)
+        return p
+
+    def walk_to(self, pets_xs, speed=1.0, timeout=8.0):
+        """Walk each (pet, x) to x along the ground; returns when all arrived (or gave up)."""
+        t = 0.0
+        while t < timeout:
+            moving = False
+            for p, x in pets_xs:
+                if p.mode != "ground" or abs(p.x - x) < 3:
+                    p.vx = 0.0
+                    continue
+                p.face = 1 if x > p.x else -1
+                p.vx = p.face * WALK * speed
+                moving = True
+            if not moving:
+                break
+            t += yield 0
+        for p, _ in pets_xs:
+            p.vx = 0.0
+
+    def look_at(self, p, x):
+        p.face = 1 if x >= p.x else -1
+
+    def narrate(self, line):
+        """Preview mode: Clawd turns to you and says what's next."""
+        if not line:
+            return
+        a = self.a
+        a.face_cursor()
+        self.set(a, eyes="happy", look="user", **self.arm(a, 3))
+        self.say(a, line, 3.4)
+        yield 3.4
+        self.set(a, eyes="happy")
+
+    def ending(self):
+        nexts = {"clawd": ("celebrate", 2.2), "clawdia": ("love", 2), "codex": ("sulk", 5)}
+        for p in self.cast:
+            self.nexts[p] = ("bye", 1.8) if p in self.guests else nexts.get(p.kind, ("idle", 2))
+
+    def release(self):
+        bd = self.bd()
+        for pid in self.props if bd else ():
+            bd.drop(pid)
+        super().release()
+
+    # -- the story
+    def script_story(self):
+        a, st, S = self.a, self.story, self.a.S
+        tour = list(st.get("tour") or []) + ["", "", ""]
+        if a.surface:                                   # festivals happen down on the festive ground
+            self.say(a, random.choice(["to the festival!", "wait for me, ground!"]), 1.5)
+            a.fall()
+            yield from self.ground(a)
+        self.x = self.spot(a.x, 32)
+        if "solo" in self.acts:
+            if self.tour:
+                yield from self.narrate(tour[0])
+            yield from self.act_solo(st["solo"])
+        if "duo" in self.acts or "codex" in self.acts:
+            if self.tour:
+                yield from self.narrate(tour[1])
+            self.b = yield from self.join("clawdia", self.spot(self.x + 14 * S))
+        if "duo" in self.acts and self.b:
+            yield from getattr(self, "duo_" + st["duo"].get("script", "story"))(st["duo"])
+        if "codex" in self.acts:
+            if self.tour:
+                yield from self.narrate(tour[2])
+            yield from getattr(self, "codex_" + st["codex"].get("script", "story"))(st["codex"])
+        if self.tour:
+            day = festival.next_date(self.ev)
+            when = "today" if day == datetime.date.today() else (
+                "on " + day.strftime("%b %d").replace(" 0", " ") if day else "on the day")
+            a.face_cursor()
+            self.set(a, eyes="happy", look="user", **self.arm(a, 5))
+            self.say(a, f"that's {self.ev['name']}! {when} we dress up by ourselves. the story? only when you say so!",
+                     4)
+            yield 4.0
+        self.ending()
+
+    # -- act 1: Clawd alone
+    def act_solo(self, s):
+        a, S, bd = self.a, self.a.S, self.bd()
+        lo, hi = a.bounds()
+        a.face = f = 1 if a.x < (lo + hi) / 2 else -1
+        px, fy = a.x + f * 11 * S, self.floor()
+        say = list(s.get("say") or []) + ["", ""]
+        eff, cols, tint = s.get("effect"), s.get("colors") or festival.CONFETTI, s.get("tint")
+        tkw = {"color": tint} if tint else {}
+        self.set(a, eyes="happy")
+        self.say(a, say[0], 2.2)
+        pid = self.prop(s.get("prop"), px) if eff in ("boom", "splash", "stuffed", "yuck", "spooked") else None
+        yield 1.9
+        if eff == "boom":                               # lights it... nothing... leans in... BOOM
+            t = 0.0
+            while t < 1.5:
+                self.set(a, eyes="happy", **self.arm(a, 1))
+                if bd and random.random() < 0.2:
+                    bd.puff(px, fy - 6 * S, ["#ffd84a", "#ff8a3d"], 1)
+                t += yield 0
+            self.say(a, say[1], 1.6)
+            self.set(a, eyes="open", shake=f * max(1, S // 3))
+            yield 1.5
+            if bd:
+                bd.burst(px, fy - 4 * S, cols, 70, 380)
+            self.drop(pid)
+            self.snd("thud")
+            a.knock(-f * 320, -560)
+            yield from self.ground(a)
+            self.set(a, eyes="dizzy", **tkw)
+        elif eff == "splash":                           # colour (or snow) all over him
+            self.say(a, say[1], 1.6)
+            t = 0.0
+            while t < 1.4:
+                self.set(a, eyes="happy", **self.arm(a, 5 if int(t / 0.2) % 2 else 2))
+                t += yield 0
+            if bd:
+                for _ in range(3):
+                    bd.puff(a.x, a.y - 8 * S, cols, 16)
+            self.drop(pid)
+            self.snd("pop")
+            self.set(a, eyes="closed", mouth="o", **tkw)
+            yield 1.0
+            self.set(a, eyes="dizzy", **tkw)
+        elif eff == "lift":                             # a kite / balloons / rocket carries him off
+            kind = s.get("prop") or "balloons"
+            ckw = {"colors": {"p": cols[0], "r": cols[1 % len(cols)]}} if kind == "kite" else {}
+            pid = self.prop(kind, a.x + f * 3 * S, y=a.y - 12 * S, string=(a.x, a.y - 6 * S), **ckw)
+
+            def follow(tt):
+                sway = math.sin(tt * 3) * 2 * S
+                self.move_prop(pid, x=a.x + f * 3 * S + sway, y=a.y - 13 * S, string=(a.x + f * 3 * S, a.y - 6 * S))
+            t = 0.0
+            while t < 1.6:
+                follow(t)
+                self.set(a, eyes="happy", **self.arm(a, 5))
+                t += yield 0
+            self.say(a, say[1], 1.6)
+            while t < 3.0:
+                follow(t)
+                self.set(a, eyes="wide", mouth="o", anim="wiggle", **self.arm(a, 5))
+                t += yield 0
+            a.knock(f * 140, -1000)
+            self.snd("whee")
+            apex = False
+            while a.mode != "ground" and t < 9:
+                follow(t)
+                if not apex and a.vy >= 0:
+                    apex = True
+                    if kind == "rocketbig" and bd:
+                        bd.burst(a.x, a.y - 12 * S, cols, 60, 320)
+                        self.drop(pid)
+                if kind == "rocketbig" and bd and not apex and random.random() < 0.6:
+                    bd.puff(a.x, a.y, ["#c9c2b8", "#ffd84a"], 1)
+                t += yield 0
+            self.drop(pid)
+            self.set(a, eyes="dizzy")
+        elif eff in ("stuffed", "yuck"):                # eats one too many / one bitter bite
+            for i in range(5 if eff == "stuffed" else 1):
+                if i:
+                    pid = self.prop(s.get("prop"), px)
+                yield 0.5
+                self.set(a, eyes="closed", mouth="open", squash=min(2, i // 2))
+                self.snd("nom")
+                self.drop(pid)
+                yield 0.35
+                self.set(a, eyes="happy", mouth="smile", squash=min(2, (i + 1) // 2))
+                if i == 1 or eff == "yuck":
+                    self.say(a, say[1], 1.6)
+                yield 0.5
+            if eff == "yuck":
+                yield 1.0
+                self.set(a, anim="wobble", eyes="worried", mouth="flat", **tkw)
+                self.snd("grumble")
+                yield 1.2
+            else:
+                self.set(a, eyes="happy", squash=2, blush=True)
+        elif eff == "spooked":                          # something pops out
+            self.say(a, say[1], 1.6)
+            self.set(a, eyes="open", shake=f * max(1, S // 3))
+            yield 1.5
+            gid = self.prop("ghost", px, y=fy)
+            t = 0.0
+            while t < 0.5:
+                self.move_prop(gid, y=fy - t / 0.5 * 18 * S)
+                t += yield 0
+            self.snd("squeak")
+            a.knock(-f * 260, -900)
+            self.say(a, "AAAAH!", 1)
+            yield 0.9
+            self.drop(gid)
+            yield from self.ground(a)
+            self.set(a, anim="wobble", eyes="wide")
+        elif eff == "slip":                             # marches / dances, trips
+            self.say(a, say[1], 1.8)
+            t = 0.0
+            while t < 1.8:
+                self.set(a, anim="stomp", eyes="happy", **self.arm(a, 5 if int(t / 0.3) % 2 else 3))
+                a.vx = f * WALK * 0.7
+                t += yield 0
+            a.vx = 0.0
+            a.knock(f * 260, -620)
+            self.snd("boing")
+            yield from self.ground(a)
+            self.set(a, eyes="dizzy", la="out", ra="out")
+        elif eff == "doze":                             # falls asleep standing up
+            self.say(a, say[1], 1.6)
+            self.set(a, eyes="closed")
+            yield 1.6
+            self.say(a, "zzz...", 2)
+            self.set(a, eyes="closed", anim="wiggle")
+            yield 2.0
+            a.knock(f * 120, -260)
+            self.snd("thud")
+            yield from self.ground(a)
+            self.set(a, eyes="wide")
+        elif eff == "dizzy":                            # spins till the floor spins
+            t, said = 0.0, False
+            while t < 2.6:
+                a.face = 1 if int(t / 0.14) % 2 else -1
+                self.set(a, eyes="happy", la=5 if a.face > 0 else 3, ra=3 if a.face > 0 else 5)
+                if t > 1.2 and not said:
+                    said = True
+                    self.say(a, say[1], 1.4)
+                t += yield 0
+            a.face = f
+            self.set(a, anim="wobble", eyes="dizzy")
+            yield 1.2
+            a.knock(f * 140, -300)
+            yield from self.ground(a)
+            self.set(a, eyes="dizzy")
+        elif eff == "panic":                            # runs around in a panic
+            self.say(a, say[1], 2)
+            for k in range(3):
+                self.set(a, eyes="wide", mouth="o")
+                yield from self.walk_to([(a, self.spot(self.x + (26 if k % 2 == 0 else -26) * S))], 2.6, 2.5)
+            self.set(a, eyes="worried", mouth="flat")
+        elif eff == "reach":                            # jumps for the hanging pot; gets it, it gets him
+            hy = fy - 30 * S
+            pid = self.prop(s.get("prop") or "handi", a.x, y=hy, string=(a.x + 2 * S, fy - 80 * S))
+            self.say(a, say[1], 1.6)
+            for k in range(3):
+                a.knock(0, -560 - 80 * k)
+                self.snd("bwip")
+                yield 0.2
+                yield from self.ground(a)
+                self.set(a, eyes="angry", **self.arm(a, 5))
+                yield 0.3
+            a.knock(0, -900)
+            yield from self.until(lambda: a.vy >= 0, 1.5)
+            self.drop(pid)
+            if bd:
+                bd.puff(a.x, a.y - 8 * S, cols, 30)
+            self.snd("pop")
+            yield from self.ground(a)
+            self.set(a, eyes="closed", mouth="o", **tkw)
+        self.say(a, random.choice(s.get("end") or ["..."]), 2.6)
+        yield 2.6
+        if tint:                                        # shake it off
+            self.set(a, anim="wobble", eyes="closed", **tkw)
+            if bd:
+                bd.puff(a.x, a.y - 5 * S, [tint], 14)
+            yield 0.7
+        self.set(a, eyes="happy")
+        self.drop(pid)
+        yield 0.4
+
+    # -- act 2: with Clawdia
+    def duo_story(self, s):
+        a, b, S, bd = self.a, self.b, self.a.S, self.bd()
+        x = self.x
+        yield from self.walk_to([(a, x - 10 * S), (b, x + 10 * S)], 1.3)
+        self.face_each()
+        cols = s.get("colors") or ["#ff6fa5", "#e0413a", "#ffd0e0"]
+        lines = s.get("say") or []
+        before, after = (lines[:-1], lines[-1:]) if len(lines) > 1 else (lines, [])
+        kind = s.get("kind", "together")
+        self.set(a, eyes="happy")
+        self.set(b, eyes="happy")
+        pid = self.prop(s.get("prop"), x) if kind == "together" else None
+        for w, line in before:
+            self.say(a if w == "a" else b, line, 2.2)
+            yield 2.0
+        if kind == "give":
+            g, r = (b, a) if s.get("from") == "b" else (a, b)
+            hit = {}
+            self.set(g, eyes="happy", blush=True, **self.arm(g, 3))
+            if bd:
+                bd.throw(s.get("prop") or cols[0], g.head(), r.head(), lambda: hit.setdefault("y", 1), 0.9, cols)
+            yield from self.until(lambda: "y" in hit or not bd, 1.4)
+            self.snd("love")
+            self.set(r, anim="wiggle", eyes="happy", blush=True)
+            r.hearts()
+            yield 0.6
+        elif kind == "dance":
+            for i in range(6):
+                self.set(a, anim="victory", eyes="happy", blush=i > 2)
+                self.set(b, anim="victory", eyes="happy", blush=i > 1)
+                if bd:
+                    bd.burst(x + random.uniform(-60, 60), self.floor() - 20 * S, cols, 24, 180)
+                self.snd("pop" if i % 2 else "chirp")
+                if i == 2:                              # swap places
+                    yield from self.walk_to([(a, x + 10 * S), (b, x - 10 * S)], 1.8, 2.5)
+                    self.face_each()
+                yield 0.6
+        else:                                           # together, around the prop
+            self.set(a, anim="hold", eyes="happy", blush=True)
+            self.set(b, anim="hold", eyes="happy", blush=True)
+            for i in range(6):
+                (a if i % 2 else b).hearts()
+                if bd and i == 2:
+                    bd.puff(x, self.floor() - 4 * S, cols, 14)
+                yield 0.35
+        for w, line in after:
+            self.say(a if w == "a" else b, line, 2.4)
+        self.set(a, anim="hold", eyes="happy", blush=True)
+        self.set(b, anim="hold", eyes="happy", blush=True)
+        if bd:
+            bd.heart((a.x + b.x) / 2, min(a.y, b.y) - 18 * S, cols + ["#ff6fa5"], S / 5)
+        self.snd("love")
+        for i in range(4):
+            (a, b)[i % 2].hearts()
+            yield 0.4
+        yield 1.0
+        self.drop(pid)
+
+    # -- act 3: Codex
+    def codex_story(self, s):
+        a, b, S, bd = self.a, self.b, self.a.S, self.bd()
+        lo, hi = a.bounds()
+        mid = (a.x + b.x) / 2 if b else a.x
+        side = 1 if hi - mid > mid - lo else -1
+        c = self.c = yield from self.join("codex", self.spot(mid + side * 34 * S))
+        if not c:
+            return
+        targets = [p for p in (a, b) if p]
+        yield from self.ground(*targets)
+        mid = sum(p.x for p in targets) / len(targets)
+        fy = self.floor()
+        for p in targets:
+            self.look_at(p, c.x)
+            self.set(p, eyes="wide")
+        self.look_at(c, mid)
+        self.set(c, eyes="happy")
+        self.say(c, s.get("say") or "> hi", 2)
+        yield 1.8
+        hit, done = s.get("hit", "knock"), {}
+
+        def on():
+            done["y"] = 1
+        if hit == "steal":                              # grabs the goodies and runs
+            item = s.get("prop") or "mithai"
+            pid = self.prop(item, mid)
+            yield 0.7
+            self.set(c, anim="lift", eyes="happy")
+            self.drop(pid)
+            if bd:
+                bd.throw(item, (mid, fy - 2 * S), c.head(), on, 0.7)
+            yield from self.until(lambda: "y" in done or not bd, 1.2)
+            self.snd("nom")
+            yield from self.walk_to([(c, self.spot(c.x + side * 14 * S))], 2.2, 1.5)
+            self.look_at(c, mid)
+        elif hit == "scare":                            # BOO
+            gid = self.prop("ghost", mid, y=fy)
+            t = 0.0
+            while t < 0.5:
+                self.move_prop(gid, y=fy - t / 0.5 * 18 * S)
+                t += yield 0
+            self.snd("squeak")
+            for p in targets:
+                p.knock((-1 if p.x < mid else 1) * 220, -880)
+            self.say(a, "AAAAAH!", 1.2)
+            yield 0.9
+            self.drop(gid)
+        else:                                           # throws something at them
+            self.set(c, anim="lift", eyes="happy")
+            dst = a.head() if hit == "faint" else (mid, fy - 6 * S)
+            if bd:
+                bd.throw(s.get("ammo") or "cracker", c.head(), dst, on, 0.9)
+            yield from self.until(lambda: "y" in done or not bd, 1.5)
+            if hit == "knock":
+                if bd:
+                    bd.burst(mid, fy - 5 * S, ["#ffd84a", "#ff8a3d", "#ffffff", "#e0413a"], 60, 360)
+                self.snd("boing")
+                for p in targets:
+                    p.knock((-1 if p.x < mid else 1) * random.uniform(240, 340), -random.uniform(900, 1100))
+            elif hit == "tint":
+                if bd:
+                    for p in targets:
+                        bd.puff(p.x, p.y - 8 * S, [s.get("ammo") or "#3fa8ff", s.get("tint") or "#ffffff"], 18)
+                self.snd("pop")
+                for p in targets:
+                    self.set(p, eyes="closed", mouth="o", **({"color": s["tint"]} if s.get("tint") else {}))
+                yield 1.0
+            elif hit == "faint":
+                self.snd("squeak")
+                self.set(a, anim="wobble", eyes="dizzy")
+                yield 1.0
+                a.knock(-side * 160, -320)
+            self.set(c, anim="victory", eyes="happy")
+        yield from self.ground(*targets)
+        tkw = {"color": s["tint"]} if hit == "tint" and s.get("tint") else {}
+        back = s.get("back") or ["CODEX!"]
+        for p in targets:
+            self.look_at(p, c.x)
+            self.set(p, anim="stomp", eyes="angry", **tkw)
+        self.snd("grumble")
+        self.say(a, back[0], 1.8)
+        if b and len(back) > 1:
+            self.say(b, back[1], 1.8)
+        yield 1.9
+        hits, ptint = {"n": 0}, s.get("payback_tint")
+
+        def splat():                                    # payback lands
+            hits["n"] += 1
+            if ptint:
+                self.set(c, eyes="closed", color=ptint)
+            if hits["n"] % 3 == 0 and c.mode == "ground":
+                c.knock(side * 300, -420)
+                self.snd("boing")
+            else:
+                self.snd("pop")
+        for i in range(6):
+            th = targets[i % len(targets)]
+            self.set(th, eyes="angry", **self.arm(th, 5), **tkw)
+            if bd:
+                bd.throw(s.get("payback") or "flower", th.head(), (c.x + random.uniform(-2, 2) * S, c.y - 6 * S),
+                         splat, 0.6)
+            yield 0.35
+            self.set(th, eyes="angry", **self.arm(th, "out"), **tkw)
+            yield 0.2
+        yield from self.ground(c, timeout=4)
+        self.look_at(c, mid)
+        self.set(c, eyes="closed" if ptint else "dizzy", **({"color": ptint} if ptint else {}))
+        self.say(c, s.get("end") or "> worth it.", 2.4)
+        yield 2.2
+        for p in targets:
+            self.set(p, anim="victory", eyes="happy")
+        if b:
+            b.hearts()
+        self.snd("tada")
+        yield 2.0
+
+    # -- Christmas: build a snowman together; Codex wrecks it and gets a snowball barrage
+    def duo_snowman(self, s):
+        a, b, S, bd = self.a, self.b, self.a.S, self.bd()
+        x = self.x
+        self.set(a, eyes="happy")
+        self.set(b, eyes="happy")
+        self.say(a, random.choice(["let's build a snowman!!", "snowman time!", "help me build a snowman?"]))
+        yield 1.2
+        self.say(b, random.choice(["yesss!", "ooh let's!", "I'll do the head!"]))
+        yield from self.walk_to([(a, x - 12 * S), (b, x + 12 * S)], 1.3)
+        self.look_at(a, x)
+        self.look_at(b, x)
+        self.snow = self.prop("snowman", x, stage=1)
+        for stage in range(1, 5):
+            t = 0.0
+            while t < 1.6:
+                f = int(t / 0.2) % 2
+                self.set(a, eyes="happy", ra="out" if f else 2, legs="stompL" if f else "stompR")
+                self.set(b, eyes="happy", la="out" if not f else 2, legs="stompR" if f else "stompL")
+                if bd and random.random() < 0.25:
+                    bd.puff(x + random.uniform(-4, 4) * S, self.floor() - 4 * S, ["#ffffff", "#eef4fb"], 3)
+                t += yield 0
+            self.move_prop(self.snow, stage=stage + 1)
+            self.snd("pop")
+            if stage == 2:
+                self.say(b, random.choice(["now the head!", "rolling rolling...", "brrr, cold paws!"]), 1.5)
+            if stage == 3:
+                self.say(a, random.choice(["carrot nose!", "and a hat!", "he needs a scarf!"]), 1.5)
+        self.snd("tada")
+        self.set(a, anim="victory", eyes="happy")
+        self.set(b, anim="victory", eyes="happy", blush=True)
+        self.say(a, random.choice(["meet Frosty!", "perfect!!", "best snowman ever"]))
+        self.say(b, random.choice(["he's so cute <3", "our son <3", "yaaay!"]))
+        if bd:
+            bd.heart(x, self.floor() - 26 * S, ["#ff6fa5", "#ffffff", "#e0413a"], S / 5)
+        for _ in range(4):
+            b.hearts()
+            yield 0.4
+        yield 0.8
+
+    def codex_snowman(self, s):
+        a, b, S, bd = self.a, self.b, self.a.S, self.bd()
+        x = self.x
+        if not self.snow:                               # Codex's act alone: the snowman is already there
+            self.snow = self.prop("snowman", x, stage=5)
+            yield from self.walk_to([(a, x - 12 * S)] + ([(b, x + 12 * S)] if b else []), 1.4)
+        targets = [p for p in (a, b) if p]
+        c = self.c = yield from self.join("codex", self.spot(x + (40 if x < sum(a.bounds()) / 2 else -40) * S))
+        if not c:
+            return
+        self.say(c, random.choice(["> whats this", "> snowman detected.", "> hmm. a snowman."]), 1.8)
+        self.set(c, eyes="angry")
+        yield 1.6
+        side = 1 if c.x >= x else -1
+        yield from self.walk_to([(c, self.spot(x + side * 30 * S))], 1.6)
+        self.look_at(c, x)
+        self.say(c, random.choice(["> snowman.delete()", "> rm -rf snowman", "> sudo smash"]), 1.6)
+        for p in targets:
+            self.set(p, eyes="wide")
+        self.say(a, "wait. no. NO-", 1.4)
+        yield 1.2
+        self.set(c, eyes="angry", anim="push")
+        yield from self.walk_to([(c, x - side * 2 * S)], 2.8, 3)
+        if bd and self.snow:
+            bd.smash(self.snow)
+        self.snow = None
+        self.snd("thud")
+        for p in targets:
+            p.knock(-260 if p.x < x else 260, -520)
+        yield from self.walk_to([(c, self.spot(x - side * 26 * S))], 2.2, 3)
+        self.look_at(c, x)
+        self.set(c, anim="victory", eyes="happy")
+        self.say(c, random.choice(["> lol", "> oops :)", "> merry christmas!!"]), 2)
+        yield from self.ground(*targets, timeout=5)
+        for p in targets:
+            self.look_at(p, c.x)
+            self.set(p, anim="stomp", eyes="angry")
+        self.snd("grumble")
+        self.say(a, random.choice(["CODEX!!!", "our SNOWMAN!", "you absolute bug!"]), 1.8)
+        if b:
+            self.say(b, random.choice(["get him!", "snowballs. NOW.", "oh it's ON."]), 1.8)
+        yield 1.4
+        hits = {"n": 0}
+
+        def splat():
+            hits["n"] += 1
+            if hits["n"] % 2 == 0 and c.mode == "ground":
+                c.knock((1 if c.x > x else -1) * 320, -420)
+                self.snd("boing")
+            else:
+                self.snd("pop")
+        for i in range(6):                              # snowball barrage
+            th = targets[i % len(targets)]
+            self.set(th, eyes="angry", **self.arm(th, 5))
+            if bd:
+                bd.rocket(th.head(), (c.x + random.uniform(-2, 2) * S, c.y - 6 * S), splat, 0.6,
+                          color="#ffffff", boom=["#ffffff", "#dfe9f5", "#c9d9ee"])
+            yield 0.35
+            self.set(th, eyes="angry", **self.arm(th, "out"))
+            yield 0.2
+        self.say(c, random.choice(["> ow. OW. ok ok!", "> truce! TRUCE!", "> worth it."]), 2)
+        yield from self.ground(c, timeout=5)
+        self.set(a, anim="victory", eyes="happy")
+        if b:
+            self.set(b, eyes="happy", blush=True)
+            self.say(b, random.choice(["we'll build a bigger one <3", "merry christmas, Clawd <3"]), 2.5)
+            b.hearts()
+        yield 2.5
+
+    # -- New Year: watch fireworks on a bench; Codex fires a rocket at them
+    def sit(self):
+        """Clawd and Clawdia hop onto the bench (placing it if needed)."""
+        a, b, S = self.a, self.b, self.a.S
+        x = self.x
+        if not self.bench:
+            self.bench = self.prop("bench", x)
+        yield from self.walk_to([(a, x - 7 * S), (b, x + 7 * S)], 1.3)
+        fy = self.floor()
+        for p in (a, b):
+            p.mode, p.vx, p.vy, p.surface = "perch", 0.0, 0.0, None
+            p.y = float(fy - festival.SEAT * S)
+        self.snd("bwip")
+        self.face_each()
+
+    def duo_bench(self, s):
+        a, b, bd = self.a, self.b, self.bd()
+        self.set(a, eyes="happy")
+        self.set(b, eyes="happy")
+        self.say(a, random.choice(["fireworks soon! come sit!", "best seats in the house!",
+                                   "bench. fireworks. you. me."]))
+        yield from self.sit()
+        self.say(b, random.choice(["3... 2... 1...", "it's almost midnight!"]), 2)
+        yield 2.0
+        t = 0.0
+        while t < 9.0:
+            f = int(t / 0.5) % 2
+            self.set(a, legs="dangle1" if f else "dangle0", eyes="happy", look=(0, -1), la=-2, ra=-2 if t < 4 else 1)
+            self.set(b, legs="dangle0" if f else "dangle1", eyes="happy", look=(0, -1), blush=t > 4,
+                     la=-2 if t < 4 else 1)
+            if bd and int(t / 0.9) != int((t - 1 / 30) / 0.9):
+                bd.firework()
+                if random.random() < 0.5:
+                    self.snd("pop")
+            if int(t / 2.5) != int((t - 1 / 30) / 2.5):
+                (a if int(t / 2.5) % 2 else b).say(random.choice(["ooooh!", "aaaah!", "so pretty <3", "WOW",
+                                                                   "happy new year!", "that one's a heart!"]), 1.6)
+            if t > 5 and random.random() < 0.02:
+                b.hearts()
+            t += yield 0
+        if bd:
+            bd.heart(self.x, self.floor() - 40 * self.a.S, ["#ff6fa5", "#ffd84a", "#ffffff"], self.a.S / 4)
+        self.snd("love")
+        yield 1.2
+
+    def codex_bench(self, s):
+        a, b, S, bd = self.a, self.b, self.a.S, self.bd()
+        if not b:
+            yield from self.codex_story(festival.story(None)["codex"])
+            return
+        if a.mode != "perch":                           # Codex's act alone: sit them down first
+            yield from self.sit()
+            yield 1.0
+        x = self.x
+        lo, hi = a.bounds()
+        side = 1 if hi - x > x - lo else -1
+        c = self.c = yield from self.join("codex", self.spot(x + side * 40 * S))
+        if not c:
+            return
+        self.look_at(c, x)
+        self.set(c, eyes="happy", anim="lift")
+        self.say(c, random.choice(["> rocket.launch(target='you two')", "> happy new year!! :)",
+                                   "> special delivery"]), 2)
+        yield 1.6
+        fy, hit = self.floor(), {}
+        if bd:
+            bd.rocket(c.head(), (x, fy - 8 * S), lambda: hit.setdefault("y", 1), 1.0)
+        self.snd("whee")
+        self.set(a, eyes="wide", look=(side, 0), legs="dangle0")
+        self.set(b, eyes="wide", look=(side, 0), legs="dangle0")
+        self.say(a, "is that... coming at us?", 1.2)
+        yield from self.until(lambda: "y" in hit, 1.6)
+        if bd:
+            bd.burst(x, fy - 8 * S, ["#ffd84a", "#ff8a3d", "#e0413a", "#ffffff"], 80, 420)
+        self.snd("boing")
+        a.knock(-random.uniform(500, 700), -random.uniform(1100, 1300))
+        b.knock(random.uniform(500, 700), -random.uniform(1100, 1300))
+        self.say(a, "AAAAH!", 1.2)
+        self.say(b, "eeek!!", 1.2)
+        self.set(c, anim="victory", eyes="happy")
+        yield 0.6
+        if bd and self.bench:
+            bd.smash(self.bench)
+        self.bench = None
+        yield from self.ground(a, b)
+        self.look_at(a, c.x)
+        self.look_at(b, c.x)
+        self.set(a, anim="stomp", eyes="angry")
+        self.set(b, anim="stomp", eyes="angry")
+        self.snd("grumble")
+        self.say(a, random.choice(["CODEX!!", "you blew up the BENCH", "new year, same codex."]), 2)
+        self.say(c, random.choice(["> happy new year!! :)", "> resolution: more chaos", "> it was a gift"]), 2)
+        yield 2.2
+        hits = {"n": 0}
+
+        def splat():
+            hits["n"] += 1
+            self.snd("pop")
+            if hits["n"] == 4 and c.mode == "ground":
+                c.knock(side * 320, -460)
+        for i in range(6):                              # sparkler payback
+            th = (a, b)[i % 2]
+            self.set(th, eyes="angry", **self.arm(th, 5))
+            if bd:
+                bd.throw("#ffd84a", th.head(), (c.x, c.y - 6 * S), splat, 0.6)
+            yield 0.4
+        yield from self.ground(c, timeout=4)
+        self.set(b, eyes="happy", blush=True)
+        self.say(b, random.choice(["...ok that was kinda pretty.", "happy new year, Clawd <3"]), 2.2)
+        b.hearts()
+        yield 2.2
+
+
 class Hoop:
     """Basketball hoop for 'throw Clawd through it'. A click-through pixel window: backboard, rim, net."""
 
@@ -3901,6 +4659,17 @@ class World:
         self.hg = {}
         self._arena = None
         self.next_scene = time.perf_counter() + random.uniform(25, 45)
+        # festivals (festival.py): dress up and decorate the screen by date
+        fv = self.cfg.get("festival", "auto")
+        self.fest_var = tk.StringVar(value=fv if fv in ("auto", "off") else "auto")
+        self.fest_dress_var = tk.BooleanVar(value=self.cfg.get("fest_dress", True))
+        self.fest_bg_var = tk.BooleanVar(value=self.cfg.get("fest_bg", True))
+        self.fest_preview, self.fest_preview_until = None, 0.0      # a festival tried from the Festivals window
+        self._festbook = None
+        self.fest = festival.pick(self.fest_var.get())
+        self._fest_bd = None
+        self.fest_check = time.perf_counter() + 60
+        self.fest_area_t = 0.0
         self.add_pet("clawd")
         for kind in self.cfg.get("friends", []):
             if kind in PALETTES and kind != "clawd":
@@ -3996,10 +4765,215 @@ class World:
             outs[kind] = o
         else:
             outs.pop(kind, None)
+        if self.fest:                # dressed by hand during a festival: keep this look until it's over
+            self.cfg.setdefault("fest_own", {})[kind] = self.fest["id"]
         save_settings(self.cfg)
         p = self.pet(kind)
         if p:
             p.set_outfit(o)
+
+    # -- festivals (festival.py): outfits, the festive ground, the festival scene
+    def outfit_for(self, kind):
+        """What a pet wears: the saved wardrobe outfit, with the festival's pieces on top while one is on."""
+        base = self.get_outfit(kind)
+        ev = self.fest
+        if not ev or not self.fest_dress_var.get() or self.cfg.get("fest_own", {}).get(kind) == ev["id"]:
+            return base
+        return outfit.clean(festival.dress(ev, kind, base))
+
+    def fest_backdrop(self):
+        """The festival overlay (or None when there's no festival / it's switched off)."""
+        if not self.fest or not self.fest_bg_var.get():
+            return None
+        if self._fest_bd is None:
+            try:
+                self._fest_bd = festival.Backdrop(self.root, self.size_var.get())
+                self._fest_bd.on_show = self.raise_pets
+            except Exception:
+                log("festival: " + traceback.format_exc())
+                self._fest_bd = False
+        return self._fest_bd or None
+
+    def current_fest(self):
+        """The festival on now: one being played / previewed, else one you added for today, else the calendar's
+        (none when the calendar is off)."""
+        return self.fest_preview or self.added_fest() or festival.pick(self.fest_var.get())
+
+    def added_fest(self):
+        """The festival you added for today from the menu (it's gone tomorrow), or None."""
+        add = self.cfg.get("fest_today") or {}
+        return festival.find(add.get("id")) if add.get("date") == datetime.date.today().isoformat() else None
+
+    def add_today(self, eid):
+        """Menu: celebrate festival eid all day today - outfits and background (the story only when you ask)."""
+        self.cfg["fest_today"] = {"date": datetime.date.today().isoformat(), "id": eid}
+        save_settings(self.cfg)
+        self.fest_preview = None
+        self.apply_festival(greet=True)
+
+    def remove_today(self):
+        self.cfg.pop("fest_today", None)
+        save_settings(self.cfg)
+        self.fest_preview = None
+        self.apply_festival()
+
+    def apply_festival(self, greet=False):
+        """The festival (or its settings) changed: re-dress everyone, redo the background."""
+        old = self.fest
+        self.fest = self.current_fest()
+        if (old and old["id"]) != (self.fest and self.fest["id"]):
+            self.cfg.pop("fest_own", None)
+            if isinstance(self.scene, FestScene):
+                self.scene.abort()
+        for p in self.pets:
+            if not p.dead:
+                p.set_outfit(self.outfit_for(p.kind))
+        if self._fest_bd:
+            self._fest_bd.set(self.fest if self.fest_bg_var.get() else None)
+        main = self.pet("clawd")
+        if greet and main and self.fest:
+            main.say(random.choice(self.fest["hello"]), 3)
+
+    def set_fest(self, key, value):
+        """Menu: festival mode ("auto" / "off") or the outfit / background switches."""
+        self.cfg[key] = value
+        save_settings(self.cfg)
+        self.apply_festival(greet=key == "festival")
+
+    def add_fest_menu(self, m):
+        """Right-click > Festivals: today's festival, every festival (play its story / preview it / add it to
+        today), and the switches. Stories only ever play from here or the Festivals window."""
+        fm = popmenu.Menu(m)
+        now, added = self.fest, self.added_fest()
+        today = datetime.date.today()
+        if now:
+            fm.add_header(f"{'now' if self.fest_preview else 'today'}: {now['name']}")
+            fm.add_command(label=f"Play the {now['name']} story", command=lambda i=now["id"]: self.play_story(i),
+                           icon="▶")
+            fm.add_command(label="Preview  (Clawd shows you)", command=lambda i=now["id"]: self.preview_story(i),
+                           icon="◉")
+        else:
+            fm.add_header("no festival today")
+        if self.fest_preview:
+            fm.add_command(label="Back to today's look", command=self.end_preview, icon="↺")
+        fm.add_separator()
+        every, adds = popmenu.Menu(fm), popmenu.Menu(fm)
+        for day, ev in festival.upcoming(n=99):
+            i = ev["id"]
+            when = "today" if day == today else day.strftime("%b %d").replace(" 0", " ")
+            sub = popmenu.Menu(every)
+            sub.add_header(f"{ev['name']}  -  {when}")
+            sub.add_command(label="Play the story", command=lambda i=i: self.play_story(i), icon="▶")
+            sub.add_command(label="Preview  (Clawd shows you)", command=lambda i=i: self.preview_story(i), icon="◉")
+            sub.add_command(label="Outfits & story...", command=lambda i=i: self.open_festbook(i), icon="✦")
+            sub.add_command(label="Add to today", command=lambda i=i: self.add_today(i), icon="+")
+            every.add_cascade(label=ev["name"], menu=sub, icon="★" if now and now["id"] == i else None)
+            adds.add_command(label=ev["name"], command=lambda i=i: self.add_today(i), accelerator=when)
+        fm.add_cascade(label="Every festival", menu=every, icon="✦")
+        fm.add_cascade(label="Add a festival to today", menu=adds, icon="+")
+        if added:
+            fm.add_command(label=f"Remove {added['name']} from today", command=self.remove_today, icon="✕")
+        fm.add_command(label="Festivals window...", command=self.open_festbook, accelerator="all the stories")
+        fm.add_separator()
+        fm.add_checkbutton(label="Festival days from the calendar", variable=self.fest_var, onvalue="auto",
+                           offvalue="off", command=lambda: self.set_fest("festival", self.fest_var.get()))
+        fm.add_checkbutton(label="Festive outfits", variable=self.fest_dress_var,
+                           command=lambda: self.set_fest("fest_dress", self.fest_dress_var.get()))
+        fm.add_checkbutton(label="Festive background", variable=self.fest_bg_var,
+                           command=lambda: self.set_fest("fest_bg", self.fest_bg_var.get()))
+        m.add_cascade(label="Festivals", menu=fm, icon="✦")
+
+    def open_festbook(self, eid=None):
+        """The Festivals window: every festival, its outfits and story; play any of it now."""
+        book = self._festbook
+        try:
+            if book and not book.closed and book.top.winfo_exists():
+                if eid:
+                    book.select(eid)
+                return book.top.lift()
+        except tk.TclError:
+            pass
+        try:
+            import festbook
+            self._festbook = festbook.FestBook(self.root, self.get_outfit, self.preview_story, self.end_preview,
+                                               lambda: self.fest_preview and self.fest_preview["id"],
+                                               icon=self.ico, select=eid or (self.fest and self.fest["id"]),
+                                               on_add=self.add_today)
+        except Exception:
+            log("festbook: " + traceback.format_exc())
+            if DEBUG:
+                raise
+
+    def play_story(self, eid, acts=FestScene.ACTS, tour=False):
+        """Play festival eid's story (or some acts) now. If it isn't today's festival everyone dresses for it while
+        it plays and for a minute after, then goes back to today's look."""
+        ev = festival.find(eid)
+        if not ev:
+            return
+        if self.hidden:
+            self.set_hidden(False)
+        if not self.fest or self.fest["id"] != eid:
+            self.fest_preview = ev
+            self.fest_preview_until = time.perf_counter() + 60
+            self.apply_festival()
+        self.play_festival(acts, tour)
+
+    def preview_story(self, eid, acts=FestScene.ACTS):
+        """The story with Clawd telling you what comes next between the acts."""
+        self.play_story(eid, acts, tour=True)
+
+    def end_preview(self):
+        """Back to today's festival (or none)."""
+        if not self.fest_preview:
+            return
+        self.fest_preview = None
+        if isinstance(self.scene, FestScene):
+            self.scene.abort()
+        self.apply_festival()
+
+    def play_festival(self, acts=FestScene.ACTS, tour=False):
+        """Clawd acts out the festival's story once he's on his feet (Clawdia and Codex join for their acts)."""
+        ev = self.fest
+        a = self.pet("clawd")
+        if not ev or not a or self.hidden:
+            return
+
+        def go(tries=0):
+            if a.dead or self.fest is not ev:
+                return
+            if a.mode == "ground" and not a.press:
+                if self.scene:
+                    self.scene.abort()
+                a.touch()
+                self.scene = FestScene(self, ev, a, acts, tour)
+            elif tries < 40:
+                self.root.after(250, lambda: go(tries + 1))
+        go()
+
+    def tick_festival(self, now, dt):
+        if now >= self.fest_check:                  # the date may have changed (midnight)
+            self.fest_check = now + 60
+            ev = self.current_fest()
+            if (ev and ev["id"]) != (self.fest and self.fest["id"]):
+                self.apply_festival(greet=True)
+        if self.fest_preview:                       # a preview lasts while its story / the window is up, +1 min
+            book = self._festbook
+            if isinstance(self.scene, FestScene) or book and not book.closed:
+                self.fest_preview_until = max(self.fest_preview_until, now + 60)
+            elif now > self.fest_preview_until:
+                self.end_preview()
+        bd = self.fest_backdrop() if not self.hidden else None
+        if self._fest_bd:
+            if bd is None:
+                self._fest_bd.set(None)
+            else:
+                main = self.pet("clawd")
+                if main and now >= self.fest_area_t:   # stand on the monitor Clawd is on
+                    self.fest_area_t = now + 2
+                    if bd.S != self.size_var.get():
+                        bd.set_scale(self.size_var.get())
+                    bd.set(self.fest, sensors.work_area(main.x, main.y - 5))
+                bd.update(dt)
 
     def open_wardrobe(self, kind="clawd"):
         dlg = getattr(self, "_wardrobe", None)
@@ -4105,7 +5079,8 @@ class World:
                        {"disabled": up[0] == "busy"})]
         return [(f"Clawd v{VERSION}", "", {"disabled": True}), "-",
                 ("Show Clawd" if s.get("hidden") else "Hide Clawd", "toggle_hide"),
-                ("Bring Clawd here", "summon"), ("Dress me up... (wardrobe)", "wardrobe"), "-",
+                ("Bring Clawd here", "summon"), ("Dress me up... (wardrobe)", "wardrobe"),
+                ("Festivals... (previews & stories)", "festivals"), "-",
                 ("Toys && treats", toy_items), ("Games", games), ("Open", links),
                 ("Friends", friends or [("(everyone's here)", "", {"disabled": True})]), "-",
                 ("Settings", settings)] + (["-"] + update if update else []) + ["-", ("Quit Clawd", "quit")]
@@ -4136,7 +5111,7 @@ class World:
             return self.check_updates()
         if key == "lan_games":
             return self.open_games()
-        quiet = key in ("edit_links", "folder", "talk", "prank", "hotkeys", "startup", "tts") or \
+        quiet = key in ("edit_links", "folder", "talk", "prank", "hotkeys", "startup", "tts", "festivals") or \
             key.startswith(("size:", "sound:", "home:"))
         if self.hidden and not quiet:       # playing needs him on screen
             self.set_hidden(False)
@@ -4172,7 +5147,7 @@ class World:
                    "talk": main.apply_talk, "prank": main.apply_prank, "hands": self.apply_hands,
                    "startup": lambda: set_startup(self.startup_var.get()),
                    "hotkeys": self.toggle_hotkeys, "folder": lambda: os.startfile(APP_DIR),
-                   "wardrobe": lambda: self.open_wardrobe("clawd")}
+                   "wardrobe": lambda: self.open_wardrobe("clawd"), "festivals": self.open_festbook}
         if key in actions:
             actions[key]()
         self.snapshot()
@@ -4800,6 +5775,7 @@ class World:
                         self.start_scene(*random.choice(options))
             if self._arena:
                 self._arena.update(dt)
+            self.tick_festival(now, dt)
             if self.game and now - self.game["last"] > 120:      # nobody played for 2 minutes
                 self.end_game()
             if self.game and self.game["kind"] == "angry":
@@ -4851,6 +5827,10 @@ class World:
                 self.voice.close()
             if self._arena:
                 self._arena.destroy()
+            if self._fest_bd:
+                self._fest_bd.destroy()
+            if self._festbook:
+                self._festbook.close()
             if self.speaker:
                 self.speaker.close()
             for t in self.toys:
