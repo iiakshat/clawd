@@ -40,7 +40,7 @@ except Exception:   # sounds are optional
 from version import VERSION                     # bump it in version.py for every release
 FROZEN = bool(getattr(sys, "frozen", False))   # running as the built Clawd.exe
 
-APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "Clawd")
+from datadir import APP_DIR                    # %APPDATA%\Clawd, or ClawdData next to the app (portable)
 SETTINGS = os.path.join(APP_DIR, "settings.json")
 LOG = os.path.join(APP_DIR, "clawd.log")
 DEBUG = bool(os.environ.get("CLAWD_DEBUG"))
@@ -272,6 +272,37 @@ def font_glyph(ch, px):
             return ["".join("#" if img.getpixel((x, y)) else "." for x in range(img.width))
                     for y in range(img.height)]
     return None
+
+
+def tail_jsonl(path, offset):
+    """New complete JSON lines appended to path since offset -> ([dict events], new offset). Never raises."""
+    try:
+        if not os.path.exists(path):
+            return [], offset
+        size = os.path.getsize(path)
+        if size < offset:                      # the writer truncated it
+            offset = 0
+        if size == offset:
+            return [], offset
+        with open(path, "rb") as f:
+            f.seek(offset)
+            chunk = f.read()
+        end = chunk.rfind(b"\n")
+        if end < 0:                             # half a line: still being written
+            return [], offset
+        out = []
+        for raw in chunk[:end].splitlines():
+            line = raw.decode("utf-8", "replace").strip().lstrip("\ufeff")
+            try:
+                ev = json.loads(line) if line else None
+            except ValueError:                  # a torn / garbled line: skip it
+                continue
+            if isinstance(ev, dict):
+                out.append(ev)
+        return out, offset + end + 1
+    except Exception:
+        log("tail: " + traceback.format_exc())
+        return [], offset
 
 
 def clock():
@@ -621,6 +652,22 @@ class Clawd:
             self.ad["q"] = True
             self.say(random.choice(QUIPS))
         return pose(legs="dangle1" if self.ad.get("k") else "dangle0", eyes=self.blink())
+
+    def enter_chess_watch(self):
+        if self.ad.get("text"):
+            self.say(self.ad["text"], 3)
+
+    def act_chess_watch(self, dt):
+        """Sitting cross-legged, watching the chess game in the games window (game_events.jsonl)."""
+        news = self.ad.get("news")
+        if news and self.at - self.ad.get("news_t", -9) < 2.5:
+            text, eyes = f"♟ {news}", "wide"
+        else:
+            text, eyes = f"{SPIN[int(self.at * 6) % len(SPIN)]} watching your chess game...", self.blink()
+        if self.at > 3.2:
+            self.bubble = {"text": text, "kind": "thought", "t0": self.now, "until": self.now + 0.3}
+        side = 1 if int(self.at / 2.7) % 2 else -1
+        return pose(legs="cross", la=-2, ra=-2, eyes=eyes, look=(side, 0), bob=int(self.at * 1.5) % 2)
 
     def act_think(self, dt):
         verb = self.ad.setdefault("verb", random.choice(VERBS))
@@ -984,6 +1031,28 @@ class Clawd:
                 self.start("wave", 2.4, text=random.choice(["new Claude session! let's go", "ooh, Claude Code!"]))
         elif name == "SessionEnd":
             w.cc_busy = None
+
+    def game_event(self, ev):
+        """React to the LAN games window (games/chess/coach.py writes game_events.jsonl): wins, losses, openings."""
+        kind, text = ev.get("ev"), str(ev.get("text", ""))[:90]
+        if self.act == "chess_watch" and kind in ("check", "capture"):
+            self.ad["news"], self.ad["news_t"] = text, self.at      # live news in his thought bubble
+            return
+        if self.act == "chess_watch" and kind == "stop":
+            return self.start("idle", 2)
+        if self.mode != "ground" or self.act in ("duo", "held", "listen", "rage", "laptop", "hiding", "toy",
+                                                  "hns_count", "sling"):
+            return
+        self.touch()
+        if kind == "win":
+            self.start("celebrate", 3.0)
+            self.say(text or "you won!! 🎉", 4)
+        elif kind == "loss":
+            self.start("say", 3.5, text=text or "next time! 💪", eyes="worried")
+        elif kind == "start":
+            self.start("chess_watch", 900.0, text=text)     # sits down to watch until the result comes in
+        elif kind in ("draw", "opening") and text:
+            self.start("say", 3.0, text=text, eyes="happy")
 
     def act_cc_work(self, dt):
         w = self.world
@@ -3815,6 +3884,8 @@ class World:
         self.cc_path = os.path.join(APP_DIR, "cc_events.jsonl")
         self.cc_offset = os.path.getsize(self.cc_path) if os.path.exists(self.cc_path) else 0
         self.cc_next = 0.0
+        self.game_path = os.path.join(APP_DIR, "game_events.jsonl")     # the games window -> the pet
+        self.game_offset = os.path.getsize(self.game_path) if os.path.exists(self.game_path) else 0
         self.focus_end = self.break_end = None
         self.last_nag = -999.0
         self.toys = []
@@ -4619,34 +4690,25 @@ class World:
 
     def poll_cc(self):
         """New Claude Code hook events (written by cc_hook.py) go to Clawd."""
-        try:
-            if not os.path.exists(self.cc_path):
-                return
-            size = os.path.getsize(self.cc_path)
-            if size < self.cc_offset:          # the hook truncated it
-                self.cc_offset = 0
-            if size == self.cc_offset:
-                return
-            with open(self.cc_path, "rb") as f:
-                f.seek(self.cc_offset)
-                chunk = f.read()
-            end = chunk.rfind(b"\n")
-            if end < 0:                         # half a line: the hook is still writing it
-                return
-            self.cc_offset += end + 1
-            main = next((p for p in self.pets if p.main and not p.dead), None)
-            for raw in chunk[:end].splitlines():
-                line = raw.decode("utf-8", "replace").strip().lstrip("﻿")
-                if not line or not main:
-                    continue
+        events, self.cc_offset = tail_jsonl(self.cc_path, self.cc_offset)
+        main = next((p for p in self.pets if p.main and not p.dead), None)
+        for event in events:
+            if main:
                 try:
-                    event = json.loads(line)
-                except ValueError:              # a torn / garbled line: skip it
-                    continue
-                if isinstance(event, dict):
                     main.cc_event(event)
-        except Exception:
-            log("cc: " + traceback.format_exc())
+                except Exception:
+                    log("cc: " + traceback.format_exc())
+
+    def poll_games(self):
+        """What happened in the LAN games window (a chess win, a loss, an opening) goes to Clawd."""
+        events, self.game_offset = tail_jsonl(self.game_path, self.game_offset)
+        main = next((p for p in self.pets if p.main and not p.dead), None)
+        for event in events[-2:]:                      # only the latest news, not a backlog
+            if main and time.time() - float(event.get("t", 0) or 0) < 60:
+                try:
+                    main.game_event(event)
+                except Exception:
+                    log("games: " + traceback.format_exc())
 
     def add_pet(self, kind, remember=False):
         if self.pet(kind):
@@ -4745,6 +4807,7 @@ class World:
             if now >= self.cc_next:
                 self.cc_next = now + 0.3
                 self.poll_cc()
+                self.poll_games()
             if self.hands:
                 self.tick_hands(now)
             for t in self.toys:

@@ -45,6 +45,14 @@ LAN PARTY GAMES  (right-click > Games > Play with friends)
   If Windows asks about network access, allow it on private networks.
   Clawd Commandos   jetpack shooter: guns everywhere, grenades, rockets, exploding barrels.
   Who's the Bug?    the Team does tasks; the hidden Bugs knife people and sabotage. Find them, vote them out.
+  Clawd Chess       1 v 1 tables for everyone (odd one out plays the bot), or the whole room in two
+                    voting teams. Drag pieces, Enter or the chat button to chat, 1-6 send Clawd faces.
+                    Ratings button: everyone's chess rating. After a game: Game review, Clawd grades your moves.
+                    The move list writes down every move. Finished games are saved: open them again from
+                    "My chess games" (top right of the home screen). Right-drag draws arrows.
+                    Rematch after a game. Options: Chess960, and Blunder Storm (3-minute puzzle race).
+                    Clawd watches from the corner (click him for tips). Mute button or M; dark/light
+                    mode, orange/neon colours, board themes and volumes in the 🎨 button.
   F11 = fullscreen. Esc = menu (controls, leave). Change any key in Controls.
   Sound credits: games/sfx/CREDITS.txt in the source on GitHub.
 
@@ -58,4 +66,5 @@ QUIT
   Tray icon > Quit Clawd  (or right-click Clawd > Say goodbye).
   To start him with Windows: tray icon > Settings > Start with Windows.
 
-Settings live in %APPDATA%\Clawd.
+Settings live in %APPDATA%\Clawd. To keep them next to Clawd.exe instead, make a folder
+called ClawdData beside it.

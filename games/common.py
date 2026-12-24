@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "Clawd")
+from datadir import APP_DIR    # %APPDATA%\Clawd, or ClawdData next to the app (portable mode)
 PET_SETTINGS = os.path.join(APP_DIR, "settings.json")    # the desktop pet's settings (outfits): read only here
 GAMES_CFG = os.path.join(APP_DIR, "games.json")          # name, controls, volume, last IP
 LOG = os.path.join(APP_DIR, "games.log")

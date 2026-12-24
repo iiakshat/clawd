@@ -154,9 +154,9 @@ def shade(surf, alpha=160):
 
 
 class Button:
-    def __init__(self, rect, label, on_click=None, accent=False, size=20, enabled=True, sound="ui_click"):
+    def __init__(self, rect, label, on_click=None, accent=False, size=20, enabled=True, sound="ui_click", bold=True):
         self.rect = pygame.Rect(rect)
-        self.label, self.on_click, self.accent, self.size = label, on_click, accent, size
+        self.label, self.on_click, self.accent, self.size, self.bold = label, on_click, accent, size, bold
         self.enabled, self.sound = enabled, sound
         self.hover = False
 
@@ -168,8 +168,8 @@ class Button:
         else:
             col, fg = (CARD_HI if self.hover else CARD), FG
         pygame.draw.rect(surf, col, self.rect, border_radius=10)
-        size = fit_size(self.label, self.size, self.rect.w - 16, True, max(11, self.size - 5))
-        text(surf, self.label, self.rect.center, size, fg, bold=True, anchor="center", max_w=self.rect.w - 12)
+        size = fit_size(self.label, self.size, self.rect.w - 16, self.bold, max(11, self.size - 5))
+        text(surf, self.label, self.rect.center, size, fg, bold=self.bold, anchor="center", max_w=self.rect.w - 12)
 
     def event(self, ev, audio=None):
         if ev.type == pygame.MOUSEMOTION:

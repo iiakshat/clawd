@@ -7,7 +7,10 @@ A game is a module in games/ with three names:
               "options": [{"key": "mode", "label": "Mode", "default": "ffa",
                            "choices": [["ffa", "Free for all"], ["teams", "Red vs Blue"]]}, ...],
               "actions": [("left", "Move left", ["a", "left"]), ("fire", "Fire", ["mouse1", "f"]), ...],
-              "help": ["WASD / arrows: move", ...]}          # shown in the lobby
+              "help": ["WASD / arrows: move", ...],          # shown in the lobby
+              "viewer": "My chess games"}                    # optional: a home-screen button that opens the
+                                                             # Client alone (ctx.offline, ctx.close) to look at
+                                                             # things saved on this PC; no room, no Server
     Server = <subclass of GameServer>                       # runs on the host's PC only
     Client = <subclass of GameClient>                       # runs on every player's PC (the host's too)
 
