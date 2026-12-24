@@ -4,3 +4,4 @@ build/
 dist/
 _backup_*/
 start_clawd.bat
+ClawdData/

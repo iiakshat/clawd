@@ -4,7 +4,9 @@ import os, sys, tempfile, time, types
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-out = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="clawd_lan_")
+_build = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build")
+os.makedirs(_build, exist_ok=True)
+out = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="clawd_lan_", dir=_build)
 import pygame
 import games
 from games import base, net, hub, ui, avatar

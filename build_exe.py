@@ -56,6 +56,10 @@ def main():
     sfx = os.path.join(HERE, "games", "sfx")
     if os.path.isdir(sfx):
         cmd += ["--add-data", f"{sfx}{os.pathsep}games/sfx"]
+    for name in ("openings.tsv", "puzzles.json"):                # opening names (review), Blunder Storm puzzles
+        data = os.path.join(HERE, "games", "chess", name)
+        if os.path.exists(data):
+            cmd += ["--add-data", f"{data}{os.pathsep}games/chess"]
     cmd.append(os.path.join(HERE, "clawd.py"))
     print(" ".join(cmd))
     subprocess.check_call(cmd)

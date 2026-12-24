@@ -6,7 +6,7 @@
     audio.loop("jetpack:3", "jetpack", pos=...)  # start or keep a looping sound (call every frame while it plays)
     audio.stop_loop("jetpack:3")
 Sounds and their levels come from games/sfx/manifest.json ({"name": {"files": [...], "gain": 0.8, "loop": bool}}).
-A missing sound is silent, never an error.
+A game may add its own sounds with audio.add(name, [pygame Sound], gain). A missing sound is silent, never an error.
 """
 import json
 import math
@@ -60,6 +60,11 @@ class Audio:
 
     def has(self, name):
         return name in self.sounds
+
+    def add(self, name, snds, gain=1.0):
+        """Register sounds a game makes itself (e.g. synthesized at start-up) under a name for play()."""
+        if snds:
+            self.sounds[name] = (list(snds), float(gain))
 
     def _mix(self, pos, volume, gain):
         v = self.volume * volume * gain

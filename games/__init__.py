@@ -9,6 +9,7 @@ import importlib
 GAMES = {
     "commando": "games.commando",
     "bug": "games.bug",
+    "chess": "games.chess",
 }
 
 

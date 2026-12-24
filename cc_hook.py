@@ -47,7 +47,7 @@ def main():
             "session": str(data.get("session_id", ""))[:12],
             "project": os.path.basename(str(data.get("cwd", "")).rstrip("\\/")),
         }
-        folder = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "Clawd")
+        from datadir import APP_DIR as folder
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, "cc_events.jsonl")
         if os.path.exists(path) and os.path.getsize(path) > 256_000:   # keep it tiny; Clawd only needs new lines
