@@ -11,7 +11,7 @@ pythonw clawd.py                                   # the pet (python clawd.py to
 python clawd.py --games                            # the LAN games hub
 python -m games.dev <game> [--opt k=v] [--dummies N] [--join IP]
 python -m games.dev <game> --headless --frames 600 --shot 300:a.png   # no window/sound, saves screenshots
-python tests/test_commando.py | test_bug.py | test_chess.py | test_lan.py | test_outfit.py
+python tests/test_commando.py | test_bug.py | test_chess.py | test_lan.py | test_outfit.py | test_festival.py
 python tests/test_chess.py shots DIR               # + screenshots of every chess screen
 python build_exe.py                                # dist\Clawd.exe
 ```
@@ -43,7 +43,9 @@ Never mix Tk and pygame in one process.
 - `sprite.py` + `outfit.py`: pure Python, no UI imports. `pose(**kw)` is a dict, `build_sprite(pose)` gives cells.
   Shared by the Tk pet and the pygame games so outfits look the same everywhere. Keep them UI-free.
 - One module per subsystem, each with a small API polled from the Tk loop: `toys`, `arena`, `angry`, `tray`,
-  `hotkeys`, `voice`, `tts`, `sounds`, `gestures`, `sensors`, `updater`, `popmenu`, `wardrobe`, `linkedit`.
+  `hotkeys`, `voice`, `tts`, `sounds`, `gestures`, `sensors`, `updater`, `popmenu`, `wardrobe`, `linkedit`,
+  `festival` (dated festivals + their 3-act STORIES: outfits layered over the wardrobe, a click-through ground/sky
+  overlay; acted out by `FestScene` in clawd.py), `festbook` (the Festivals window: previews and stories).
   Only the main thread touches Tk; worker threads hand results over through queues / `poll()`.
 
 **LAN games** (`games/`)

@@ -35,6 +35,8 @@ Clawd walks around your screen, sits on top of your windows, plays fetch and rea
 
 **Wardrobe:** right-click > **Dress me up...** Hair, caps and hats, moustaches and beards, glasses, earrings, bracelets, necklaces, clothes, shoes, capes and wings, each in any colour, plus his body colour. Clawdia and Codex get their own outfits. He wears it on the desktop and in the LAN games.
 
+**Festivals:** 23 days a year (the Indian calendar plus Christmas, New Year and Halloween), Clawd and his friends dress up by themselves and the bottom of the screen turns festive: snow, fireworks, diyas and sky lanterns, kites, Holi colours, bats and pumpkins... and every festival has a three-part story: something silly with Clawd, something sweet with Clawdia, and Codex pranking them (and getting it back). Snowman at Christmas, a fireworks bench at New Year, a soot-faced anaar at Diwali, a rakhi panic at Raksha Bandhan. The story plays only when you ask: right-click > **Festivals** > **Every festival** > pick one > **Play the story**, or **Preview** to have Clawd tell you what's coming. **Add a festival to today** celebrates any festival all day, even on a normal day. Outfits and background can each be switched off there too.
+
 **LAN party:** right-click > **Games > Play with friends** (or the tray icon). Everyone on the same Wi-Fi opens it. One person clicks **Host a room**, the rest see the room and click **Join** (or **Join by IP** if the office network hides it). Up to 10 players, with chat and a leaderboard for the night. Online rooms across different networks: coming soon.
 
 | Game | What it is |
