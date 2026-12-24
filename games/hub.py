@@ -377,40 +377,46 @@ class Lobby(Scene):
             else:
                 tag, col = "not ready", ui.MUTED
             ui.text(surf, tag, (x + 48, y + 107), 12, col, anchor="midtop")
-        # right column: leaderboard, then how to play + chat
+        # right column: leaderboard, then how to play + chat. Help and chat wrap inside the 380 px column.
         rx, rw = W - 410, 380
-        ui.panel(surf, (rx, self.CARD_Y - 24, rw, 176), ui.PANEL, 12)
-        ui.text(surf, "Tonight's leaderboard", (rx + 18, self.CARD_Y - 10), 16, ui.FG, bold=True)
-        rows = [r for r in room.get("session", []) if r.get("games")]
+        rows = [r for r in room.get("session", []) if r.get("games")][:5]
+        lb_y, lb_h = self.CARD_Y - 24, 52 + 24 * max(1, len(rows))
+        ui.panel(surf, (rx, lb_y, rw, lb_h), ui.PANEL, 12)
+        ui.text(surf, "Tonight's leaderboard", (rx + 18, lb_y + 14), 16, ui.FG, bold=True)
         if not rows:
-            ui.text(surf, "Play a game to get on the board.", (rx + 18, self.CARD_Y + 22), 14, ui.MUTED)
-        for i, r in enumerate(rows[:5]):
-            y = self.CARD_Y + 20 + i * 24
+            ui.text(surf, "Play a game to get on the board.", (rx + 18, lb_y + 44), 14, ui.MUTED)
+        for i, r in enumerate(rows):
+            y = lb_y + 44 + i * 24
             ui.text(surf, ui.fit(f"{i + 1}. {r['name']}", 15, 200), (rx + 18, y), 15, ui.GOLD if i == 0 else ui.FG)
             ui.text(surf, f"{r['points']} pts  ·  {r['wins']} wins", (rx + rw - 18, y), 14, ui.MUTED,
                     anchor="topright")
-        top = self.CARD_Y + 166
-        ui.panel(surf, (rx, top, rw, H - 124 - top), ui.PANEL, 12)
+        top, bottom = lb_y + lb_h + 14, H - 124
+        ui.panel(surf, (rx, top, rw, bottom - top), ui.PANEL, 12)
         y = top + 14
         ui.text(surf, "How to play", (rx + 18, y), 14, ui.FG, bold=True)
         y += 22
-        for line in meta.get("help", [])[:4]:
-            for i, part in enumerate(ui.wrap(line, 13, rw - 48)[:2]):
-                if i == 0:
-                    pygame.draw.circle(surf, ui.MUTED, (rx + 22, y + 9), 2)
+        for line in meta.get("help", []):
+            parts = ui.wrap(line, 13, rw - 48)
+            if y + 18 * len(parts) > bottom - 90:      # always leave room for a few chat lines
+                break
+            pygame.draw.circle(surf, ui.MUTED, (rx + 22, y + 9), 2)
+            for part in parts:
                 ui.text(surf, part, (rx + 32, y), 13, ui.MUTED)
                 y += 18
             y += 2
         pygame.draw.line(surf, ui.LINE, (rx + 18, y + 6), (rx + rw - 18, y + 6))
-        chat_top = y + 16
-        y = H - 148
+        chat_top, y = y + 12, bottom - 8
         for c in reversed(room.get("chat", [])[-12:]):
-            if y < chat_top:
-                break
             who = c.get("from")
-            line = f"{who}: {c['text']}" if who else c["text"]
-            ui.text(surf, ui.fit(line, 14, rw - 36), (rx + 18, y), 14, ui.FG if who else ui.MUTED)
-            y -= 20
+            lines = ui.wrap(f"{who}: {c['text']}" if who else c["text"], 14, rw - 36)
+            room_for = int((y - chat_top) // 20)
+            if len(lines) > room_for:
+                if y < bottom - 8 or room_for < 1:
+                    break
+                lines = lines[:room_for]               # the newest message always shows, cut if it's huge
+            y -= 20 * len(lines)
+            for j, part in enumerate(lines):
+                ui.text(surf, part, (rx + 18, y + j * 20), 14, ui.FG if who else ui.MUTED)
         self.chat.draw(surf, dt)
         for b in self.buttons:
             if getattr(b, "gid", None) is None and not hasattr(b, "opt_label"):
