@@ -32,11 +32,19 @@ def fid(day):
 
 
 # ---------------------------------------------------------------- calendar
-check("christmas eve shows christmas", fid(D(2026, 12, 24)) == "christmas")
-check("christmas lasts till boxing day", fid(D(2026, 12, 26)) == "christmas" and fid(D(2026, 12, 27)) is None)
-check("new year from dec 31 to jan 2", [fid(D(2026, 12, 31)), fid(D(2027, 1, 1)), fid(D(2027, 1, 2))] == ["newyear"] * 3)
+check("christmas is dec 25 only", [fid(D(2026, 12, d)) for d in (24, 25, 26)] == [None, "christmas", None])
+check("new year is jan 1 only", [fid(D(2026, 12, 31)), fid(D(2027, 1, 1)), fid(D(2027, 1, 2))] == [None, "newyear", None])
+stray = []                                          # every festival, every day of 2026-2028: shown only on its dates
+for n in range((D(2029, 1, 1) - D(2026, 1, 1)).days):
+    day = D(2026, 1, 1) + datetime.timedelta(days=n)
+    ev = festival.today(day)
+    if ev:
+        w = ev["when"].get(day.year) if isinstance(ev["when"], dict) else ev["when"]
+        if not 0 <= (day - D(day.year, *w[:2])).days < (w[2] if len(w) > 2 else 1):
+            stray.append((ev["id"], str(day)))
+check("no festival shows before or after its own day(s)", not stray, str(stray[:4]))
 check("holi 2027", fid(D(2027, 3, 22)) == "holi")
-check("diwali 2027 (with dhanteras)", fid(D(2027, 10, 27)) == "diwali" and fid(D(2027, 10, 29)) == "diwali")
+check("diwali 2027 is oct 29 only", [fid(D(2027, 10, d)) for d in (28, 29, 30)] == [None, "diwali", None])
 check("bhai dooj after diwali", fid(D(2027, 10, 31)) == "bhaidooj")
 check("independence day", fid(D(2027, 8, 15)) == "independence")
 check("navratri runs 9 days", fid(D(2027, 10, 4)) == "navratri" and fid(D(2027, 10, 8)) == "navratri")

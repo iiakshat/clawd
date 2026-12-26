@@ -12,9 +12,9 @@ ground and falling snow at Christmas, confetti and fireworks at New Year, diyas 
     bd.firework(x); bd.burst(x, y); bd.puff(x, y, colours); bd.floor()
     bd.rocket((x0, y0), (x1, y1), on_hit, color="#ffffff")   # a firework rocket (or a snowball) thrown at someone
 
-An event: {"id", "name", "when": (month, day) every year or {year: (month, day)}, "days": length, "before" /
-"after": days shown around it, "hello": greetings, "outfits": {kind: outfit dict}, "ground", "sky": [kinds],
-"deco": [kinds], "scene": the Scene script that acts it out (clawd.py), "verified": False for a guessed date}.
+An event: {"id", "name", "when": (month, day) every year or {year: (month, day)}, "days": length (default 1;
+it shows on those days only, never before or after), "hello": greetings, "outfits": {kind: outfit dict},
+"ground", "sky": [kinds], "deco": [kinds], "scene": the Scene script that acts it out (clawd.py), "verified": False for a guessed date}.
 Moon-calendar dates are listed per year (2026-2027, checked against published Indian calendars); a year that
 isn't listed simply skips that festival. Add the next year's dates to DATES.
 
@@ -69,25 +69,25 @@ def _o(**kw):
 
 
 EVENTS = [
-    {"id": "christmas", "name": "Christmas", "when": (12, 25), "before": 4, "after": 1, "scene": "snowman",
+    {"id": "christmas", "name": "Christmas", "when": (12, 25), "scene": "snowman",
      "hello": ["merry christmas!!", "ho ho ho!", "it's snowing!"],
      "outfits": {"clawd": _o(hat=("santa", RED), neck=("scarf", GREEN), shoes=("boots", "#6b4226")),
                  "clawdia": _o(hat=("santa", RED), top=("dress", RED), neck=("scarf", WHITE), earrings=("studs", GOLD)),
                  "codex": _o(hat=("beanie", GREEN), top=("sweater", GREEN))},
      "ground": "snow", "sky": ["snow"], "deco": ["tree", "gifts"]},
-    {"id": "newyear", "name": "New Year", "when": (1, 1), "before": 1, "after": 1, "scene": "fireworks",
+    {"id": "newyear", "name": "New Year", "when": (1, 1), "scene": "fireworks",
      "hello": ["happy new year!!", "new year, new bugs to fix!", "3... 2... 1... yay!"],
      "outfits": {"clawd": _o(hat=("party", "#9b6ee0"), glasses=("shades", "#1e1915"), neck=("bowtie", GOLD)),
                  "clawdia": _o(hat=("party", "#f28fb8"), top=("dress", GOLD), earrings=("hoops", GOLD)),
                  "codex": _o(hat=("tophat", "#2b2b30"), glasses=("shades", "#1e1915"), neck=("bowtie", RED))},
      "ground": "night", "sky": ["confetti", "fireworks"], "deco": ["bench_lights"]},
-    {"id": "lohri", "name": "Lohri", "when": DATES["lohri"], "before": 1, "scene": "celebrate",
+    {"id": "lohri", "name": "Lohri", "when": DATES["lohri"], "scene": "celebrate",
      "hello": ["happy lohri!", "bonfire time!", "pass the popcorn and rewri!"],
      "outfits": {"clawd": _o(hat=("turban", SAFFRON), top=("kurta", WHITE)),
                  "clawdia": _o(top=("dress", "#e0413a"), neck=("scarf", GOLD), earrings=("dangles", GOLD)),
                  "codex": _o(hat=("beanie", "#2a3f73"), top=("hoodie", "#4a4d55"))},
      "ground": "earth", "sky": ["embers"], "deco": ["bonfire"]},
-    {"id": "sankranti", "name": "Makar Sankranti & Pongal", "when": DATES["sankranti"], "before": 0, "after": 1,
+    {"id": "sankranti", "name": "Makar Sankranti & Pongal", "when": DATES["sankranti"],
      "scene": "celebrate", "hello": ["happy sankranti!", "kites up!", "happy pongal!"],
      "outfits": {"clawd": _o(hat=("backcap", "#f2c84b"), top=("kurta", "#f2c84b")),
                  "clawdia": _o(top=("dress", SAFFRON), earrings=("dangles", GOLD)),
@@ -111,14 +111,14 @@ EVENTS = [
                  "clawdia": _o(top=("dress", WHITE), bracelets=("beads", "#6b4226")),
                  "codex": _o(top=("kurta", "#9aa0a8"))},
      "ground": "night", "sky": ["stars"], "deco": ["diyas", "moon_full"]},
-    {"id": "eid", "name": "Eid al-Fitr", "when": DATES["eid"], "after": 1, "scene": "celebrate",
+    {"id": "eid", "name": "Eid al-Fitr", "when": DATES["eid"], "scene": "celebrate",
      "verified": False,
      "hello": ["eid mubarak!", "time for sheer khurma!"],
      "outfits": {"clawd": _o(hat=("topi", WHITE), top=("kurta", WHITE)),
                  "clawdia": _o(top=("dress", "#3fb8a6"), earrings=("dangles", GOLD), bracelets=("bangles", GOLD)),
                  "codex": _o(top=("kurta", "#9aa0a8"))},
      "ground": "night", "sky": ["stars", "lanterns"], "deco": ["moon"]},
-    {"id": "holi", "name": "Holi", "when": DATES["holi"], "before": 1, "scene": "celebrate",
+    {"id": "holi", "name": "Holi", "when": DATES["holi"], "scene": "celebrate",
      "hello": ["happy holi!!", "bura na mano, holi hai!", "colours everywhere!"],
      "outfits": {"clawd": _o(top=("kurta", WHITE), glasses=("shades", "#1e1915")),
                  "clawdia": _o(top=("dress", WHITE), earrings=("studs", GOLD)),
@@ -154,7 +154,7 @@ EVENTS = [
                  "clawdia": _o(top=("dress", "#4f8be8"), earrings=("dangles", GOLD)),
                  "codex": _o(top=("tee", SAFFRON))},
      "ground": "earth", "sky": ["petals"], "deco": ["handi"]},
-    {"id": "ganesh", "name": "Ganesh Chaturthi", "when": DATES["ganesh"], "after": 1, "scene": "celebrate",
+    {"id": "ganesh", "name": "Ganesh Chaturthi", "when": DATES["ganesh"], "scene": "celebrate",
      "hello": ["ganpati bappa morya!", "modak for everyone!"],
      "outfits": {"clawd": _o(top=("kurta", SAFFRON), neck=("lei", "#f2c84b")),
                  "clawdia": _o(top=("dress", "#e0413a"), earrings=("dangles", GOLD)),
@@ -178,7 +178,7 @@ EVENTS = [
                  "clawdia": _o(top=("dress", "#e0413a"), earrings=("dangles", GOLD)),
                  "codex": _o(hat=("horns", RED), top=("kurta", "#4a4d55"))},
      "ground": "earth", "sky": ["fireworks"], "deco": ["effigy"]},
-    {"id": "diwali", "name": "Diwali", "when": DATES["diwali"], "before": 2, "scene": "celebrate",
+    {"id": "diwali", "name": "Diwali", "when": DATES["diwali"], "scene": "celebrate",
      "hello": ["happy diwali!!", "shubh deepavali!", "light all the diyas!"],
      "outfits": {"clawd": _o(top=("kurta", "#7a2e3a"), neck=("lei", "#f2c84b")),
                  "clawdia": _o(top=("dress", "#d94a9a"), earrings=("dangles", GOLD), bracelets=("bangles", GOLD),
@@ -551,13 +551,13 @@ def span(ev, year):
     except ValueError:
         return None
     days = md[2] if len(md) > 2 else ev.get("days", 1)
-    return (day - datetime.timedelta(days=ev.get("before", 0)),
-            day + datetime.timedelta(days=days - 1 + ev.get("after", 0)))
+    return day, day + datetime.timedelta(days=days - 1)
 
 
 def today(day=None, hour=None):
-    """The festival on that date (default: now), or None. The one with the nearest main day wins; on a real tie a
-    "night" festival (Halloween) wins after 6 pm and gives way before it."""
+    """The festival on that date (default: now), or None. Only its own day(s) count, not the days around them. If
+    two share a date the one that started last wins; on a real tie a "night" festival (Halloween) wins after 6 pm
+    and gives way before it."""
     try:
         if day is None:
             now = datetime.datetime.now()
@@ -565,13 +565,11 @@ def today(day=None, hour=None):
         hour = 12 if hour is None else hour
         best = None
         for ev in EVENTS:
-            for y in (day.year - 1, day.year, day.year + 1):
-                s = span(ev, y)
-                if s and s[0] <= day <= s[1]:
-                    main = s[0] + datetime.timedelta(days=ev.get("before", 0))
-                    d = abs((day - main).days) + (0.0 if bool(ev.get("night")) == (hour >= 18) else 0.5)
-                    if best is None or d < best[0]:
-                        best = (d, ev)
+            s = span(ev, day.year)
+            if s and s[0] <= day <= s[1]:
+                d = (day - s[0]).days + (0.0 if bool(ev.get("night")) == (hour >= 18) else 0.5)
+                if best is None or d < best[0]:
+                    best = (d, ev)
         return best[1] if best else None
     except Exception:
         return None
@@ -602,12 +600,12 @@ def dress(ev, kind, base):
 
 
 def next_date(ev, day=None):
-    """The festival's next main day on or after day (default today), or None if no date is known yet."""
+    """First day of the festival if it's on that day (default today), else of the next one; None if not known yet."""
     day = day or datetime.date.today()
-    for y in (day.year - 1, day.year, day.year + 1, day.year + 2):
+    for y in (day.year, day.year + 1, day.year + 2):
         s = span(ev, y)
         if s and s[1] >= day:
-            return s[0] + datetime.timedelta(days=ev.get("before", 0))
+            return s[0]
     return None
 
 
@@ -619,7 +617,7 @@ def upcoming(day=None, n=30):
         for y in (day.year, day.year + 1):
             s = span(ev, y)
             if s and s[1] >= day:
-                out.append((s[0] + datetime.timedelta(days=ev.get("before", 0)), ev))
+                out.append((s[0], ev))
                 break
     return sorted(out, key=lambda t: t[0])[:n]
 
